@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useScreenTop } from '@/hooks/useScreenTop';
@@ -33,17 +33,23 @@ export function Screen({
   const paddingBottom = withTabBar ? layout.tabBarClearance : Math.max(insets.bottom, 28);
 
   return (
-    <ScrollView
+    <KeyboardAvoidingView
       style={styles.screen}
-      contentContainerStyle={[
-        { paddingTop, paddingBottom, paddingHorizontal },
-        contentWidth !== undefined && { width: contentWidth, alignSelf: 'center' },
-        contentStyle,
-      ]}
-      keyboardShouldPersistTaps="handled"
+      behavior={Platform.OS === 'ios' ? undefined : 'height'}
     >
-      {children}
-    </ScrollView>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[
+          { paddingTop, paddingBottom, paddingHorizontal },
+          contentWidth !== undefined && { width: contentWidth, alignSelf: 'center' },
+          contentStyle,
+        ]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
