@@ -1,23 +1,24 @@
 import { Image, type ImageSource } from 'expo-image';
-import type { TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { layout } from '@/theme';
+import { colors, layout } from '@/theme';
 
-// expo-router types `ref` as the View component type rather than its instance, which RN 0.88 rejects.
-type Props = Omit<TabTriggerSlotProps, 'ref'> & {
+type Props = {
   icon: ImageSource;
   label: string;
+  onPress: () => void;
+  isFocused?: boolean;
 };
 
-export function TabButton({ icon, label, isFocused, ...props }: Props) {
+export function TabButton({ icon, label, onPress, isFocused = false }: Props) {
   return (
     <Pressable
-      {...props}
+      onPress={onPress}
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: isFocused }}
       hitSlop={10}
+      style={styles.button}
     >
       <Image source={icon} style={styles.icon} />
     </Pressable>
@@ -25,8 +26,15 @@ export function TabButton({ icon, label, isFocused, ...props }: Props) {
 }
 
 const styles = StyleSheet.create({
+  button: {
+    flex: 1,
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   icon: {
-    width: layout.tabBarIconSize,
-    height: layout.tabBarIconSize,
+    width: layout.tabBarIconSize - 5,
+    height: layout.tabBarIconSize - 5,
+    tintColor: colors.bark,
   },
 });

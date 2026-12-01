@@ -47,7 +47,7 @@ export default function ChooseLocation() {
   };
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Add a Crumb' }}
         title={{ title: 'A little stop', fontSize: 44, lineHeight: 49.28 }}

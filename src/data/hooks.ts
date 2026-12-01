@@ -14,6 +14,7 @@ import type {
   LinkedAccount,
   Photo,
   SavedPlace,
+  Stop,
   User,
 } from './types';
 
@@ -140,6 +141,46 @@ export type MapCrumb = {
   visitedAt: Date;
 };
 
+export type PinDetails = {
+  pin: MapCrumb;
+  date: Date;
+  stops: Stop[];
+};
+
+/** A selected map crumb and the other crumbs logged on the same day. */
+export function usePinDetails(crumbId: string) {
+  const userId = useCurrentUserId();
+  return useAsync(async (): Promise<PinDetails | null> => {
+    if (!userId || !crumbId) return null;
+    const actor = currentActor();
+    const crumb = (await api.crumbs.list(actor, userId)).find((item) => item.id === crumbId);
+    if (!crumb || crumb.latitude == null || crumb.longitude == null) return null;
+
+    const pin: MapCrumb = {
+      id: crumb.id,
+      placeName: crumb.placeName,
+      city: crumb.city,
+      latitude: crumb.latitude,
+      longitude: crumb.longitude,
+      visitedAt: crumb.visitedAt,
+    };
+    const date = new Date(crumb.visitedAt);
+    const day = await api.crumbs.day(actor, userId, dateKey(crumb.visitedAt));
+    const stops: Stop[] = await Promise.all(
+      (day?.stops ?? []).map(async (stop) => ({
+        id: stop.id,
+        name: stop.name,
+        time: stop.time.toLowerCase(),
+        city: stop.city,
+        photoCount: stop.photoCount,
+        photo: stop.photo ? await resolvePhoto(stop.photo.storagePath) : undefined,
+      })),
+    );
+
+    return { pin, date, stops };
+  }, [userId, crumbId]);
+}
+
 export type FriendMapCrumb = MapCrumb & { friendId: string; friendName: string };
 
 export type WeeklyCrumb = Omit<MapCrumb, 'latitude' | 'longitude'> & {
@@ -232,16 +273,107 @@ export function useFriendsMapCrumbs(friendId?: string, enabled = true) {
             latitude: crumb.latitude as number,
             longitude: crumb.longitude as number,
             visitedAt: crumb.visitedAt,
-          })),
-      ),
+          }))),
     );
     return rows.flat().sort((a, b) => b.visitedAt.getTime() - a.visitedAt.getTime());
   }, [userId, friendId ?? 'all', enabled]);
 }
 
+export type SharedCrumbDetails = {
+  friend: Friend;
+  crumb: {
+    id: string;
+    placeName: string;
+    city: string;
+    visitedAt: Date;
+    note: string | null;
+    photo: Photo;
+  };
+  date: Date;
+  stops: Stop[];
+};
+
+/** A shared crumb and only the other friend-visible crumbs logged that day. */
+export function useSharedCrumbDetails(friendId: string, crumbId: string) {
+  const userId = useCurrentUserId();
+  return useAsync(async (): Promise<SharedCrumbDetails | null> => {
+    if (!userId || !friendId || !crumbId) return null;
+
+    const actor = currentActor();
+    const [status, user] = await Promise.all([
+      api.friends.status(actor, friendId),
+      api.users.get(actor, friendId),
+    ]);
+    if (status.kind !== 'accepted' || !user) return null;
+
+    const visibleCrumbs = await api.crumbs.list(actor, friendId);
+    const crumb = visibleCrumbs.find((item) => item.id === crumbId);
+    if (!crumb) return null;
+
+    const date = new Date(crumb.visitedAt);
+    const day = await api.crumbs.day(actor, friendId, dateKey(crumb.visitedAt));
+    const stops: Stop[] = await Promise.all(
+      (day?.stops ?? []).map(async (stop) => ({
+        id: stop.id,
+        name: stop.name,
+        time: stop.time.toLowerCase(),
+        city: stop.city,
+        photoCount: stop.photoCount,
+        photo: stop.photo ? await resolvePhoto(stop.photo.storagePath) : undefined,
+      })),
+    );
+    const selectedStop = day?.stops.find((stop) => stop.id === crumb.id);
+
+    return {
+      friend: {
+        id: user.profile.id,
+        name: user.profile.name,
+        handle: user.profile.handle,
+        bio: user.profile.bio,
+        avatar: await resolvePhoto(user.profile.avatarPath),
+      },
+      crumb: {
+        id: crumb.id,
+        placeName: crumb.placeName,
+        city: crumb.city,
+        visitedAt: crumb.visitedAt,
+        note: crumb.note,
+        photo: selectedStop?.photo ? await resolvePhoto(selectedStop.photo.storagePath) : { source: null },
+      },
+      date,
+      stops: stops.filter((stop) => stop.id !== crumb.id),
+    };
+  }, [userId, friendId, crumbId]);
+}
+
 export function useLoggedDays(year: number, month: number) {
   const userId = useCurrentUserId();
   return useAsync(() => api.crumbs.daysForMonth(currentActor(), userId, year, month), [userId, year, month]);
+}
+
+/** Friend-visible dates for a year, grouped for the profile year calendar. */
+export function useSharedDaysByMonth(friendId: string, year: number) {
+  const userId = useCurrentUserId();
+  return useAsync(async (): Promise<Partial<Record<number, number[]>>> => {
+    if (!userId || !friendId) return {};
+    const days: Partial<Record<number, number[]>> = {};
+    const crumbs = await api.crumbs.list(currentActor(), friendId);
+    for (const crumb of crumbs) {
+      if (crumb.visitedAt.getFullYear() !== year) continue;
+      const month = crumb.visitedAt.getMonth();
+      const monthDays = days[month] ?? (days[month] = []);
+      if (!monthDays.includes(crumb.visitedAt.getDate())) monthDays.push(crumb.visitedAt.getDate());
+    }
+    Object.values(days).forEach((monthDays) => monthDays?.sort((a, b) => a - b));
+    return days;
+  }, [userId, friendId, year]);
+}
+
+/** A friend's selected day, with only crumbs the API permits this actor to see. */
+export function useSharedDayLog(friendId: string, date: Date) {
+  const key = dateKey(date);
+  const userId = useCurrentUserId();
+  return useAsync(() => api.crumbs.day(currentActor(), friendId, key), [userId, friendId, key]);
 }
 
 export function useDayLog(date: Date) {
@@ -320,6 +452,7 @@ const defaultPreferences: Preferences = {
   locationServices: true,
   weeklyEmail: false,
   darkMode: false,
+  autoCrumbsEnabled: false,
 };
 
 export function usePreferences() {

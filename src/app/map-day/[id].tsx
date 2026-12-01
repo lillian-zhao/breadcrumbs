@@ -15,7 +15,7 @@ export default function FriendDayMap() {
 
   if (!friend) {
     return (
-      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
         <PageHeader back={{ label: 'Map' }} title={{ title: 'Not found', fontSize: 44, lineHeight: 49.28 }} />
         <Caption>That friend isn’t sharing a day on the map right now.</Caption>
       </Screen>
@@ -36,7 +36,7 @@ export default function FriendDayMap() {
         <DayMap
           variant="friend"
           friendId={friend.id}
-          onSelectPin={(crumbId) => router.push(`/crumb/${crumbId}` as Href)}
+          onSelectPin={(crumbId) => router.push(`/crumb/${crumbId}?friend=${friend.id}` as Href)}
         />
       </View>
     </View>

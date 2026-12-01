@@ -1,20 +1,18 @@
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useConnections } from '@/connections';
 import {
   Button,
   Divider,
   PersonRow,
-  Photo,
-  Pill,
   Screen,
   SearchField,
   SectionHeading,
   TitleRow,
 } from '@/components/ui';
-import { friendsOfFriends, getPerson, mutualLabel, useFriends, useHighlights, usePeopleSearch } from '@/data';
+import { friendsOfFriends, getPerson, mutualLabel, useFriends, usePeopleSearch } from '@/data';
 import { colors, fonts } from '@/theme';
 
 function matchesFriend(friend: { name: string; handle: string }, query: string) {
@@ -25,7 +23,6 @@ function matchesFriend(friend: { name: string; handle: string }, query: string) 
 
 export default function Friends() {
   const { data: friends = [] } = useFriends();
-  const { data: highlights = [] } = useHighlights();
   const [query, setQuery] = useState('');
   const { data: peopleResults = [] } = usePeopleSearch(query);
   const { isFollowing, isRequested, toggleFollow, incoming, accept } = useConnections();
@@ -35,10 +32,6 @@ export default function Friends() {
   const visibleFriends = useMemo(
     () => friends.filter((friend) => matchesFriend(friend, query)),
     [friends, query],
-  );
-  const visibleHighlights = useMemo(
-    () => highlights.filter((highlight) => matchesFriend({ name: highlight.friendName ?? '', handle: '' }, query)),
-    [highlights, query],
   );
   const suggestedFriends = useMemo(
     () =>
@@ -153,24 +146,6 @@ export default function Friends() {
               </View>
             )}
 
-            {visibleHighlights.map((highlight) => (
-              <Pressable
-                key={highlight.id}
-                style={styles.highlight}
-                onPress={() => router.push('/crumb/' + highlight.id as Href)}
-                accessibilityRole="button"
-              >
-                <Text style={styles.highlightTitle}>{highlight.friendName ?? 'A friend'}’s recent highlight</Text>
-                <View style={styles.highlightDetails}>
-                  <View style={styles.tags}>
-                    <Pill label={highlight.tag} size="tag" tone="toast" />
-                    <Pill label={highlight.date} size="tag" tone="outline" />
-                  </View>
-                  <Pill label="crumbs" size="action" tone="plain" trailingIcon={require('@assets/icons/arrow-up-right.svg')} />
-                </View>
-                <Photo photo={highlight.photo} style={styles.highlightPhoto} />
-              </Pressable>
-            ))}
           </>
         )}
       </View>
@@ -188,26 +163,6 @@ const styles = StyleSheet.create({
   },
   suggestions: {
     gap: 16,
-  },
-  highlight: {
-    gap: 12,
-  },
-  highlightTitle: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    color: colors.ink,
-  },
-  highlightDetails: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  tags: {
-    flexDirection: 'row',
-    gap: 7,
-  },
-  highlightPhoto: {
-    height: 228,
   },
   empty: {
     fontFamily: fonts.body,

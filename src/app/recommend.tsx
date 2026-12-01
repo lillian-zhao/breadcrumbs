@@ -43,7 +43,7 @@ export default function FriendRecommendations() {
   }, [filter, nearbyOnly, query]);
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Friends' }}
         title={{ title: 'Friend recs.', fontSize: 44, lineHeight: 49.28 }}

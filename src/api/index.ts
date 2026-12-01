@@ -567,6 +567,7 @@ export function createApi(options: ApiOptions) {
         locationServices: p.locationServices,
         weeklyEmail: p.weeklyEmail,
         darkMode: p.darkMode,
+        autoCrumbsEnabled: p.autoCrumbsEnabled ?? false,
       };
     },
 
@@ -577,6 +578,7 @@ export function createApi(options: ApiOptions) {
         locationServices: true,
         weeklyEmail: false,
         darkMode: false,
+        autoCrumbsEnabled: false,
       };
       await store.setPreferences(actor.userId, { ...existing, ...patch });
     },

@@ -22,7 +22,7 @@ export default function FriendPlaces() {
 
   if (!friend) {
     return (
-      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
         <PageHeader back={{ label: 'Back' }} title={{ title: 'Not found', fontSize: 44, lineHeight: 49.28 }} />
         <Caption>That friend isn’t in your circle yet.</Caption>
       </Screen>
@@ -30,7 +30,7 @@ export default function FriendPlaces() {
   }
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Back' }}
         title={{ title: 'Saved places', fontSize: 44, lineHeight: 49.28 }}

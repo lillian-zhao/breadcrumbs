@@ -20,13 +20,11 @@ import {
 import type { FriendshipState } from '@/api';
 import {
   acceptFriend,
-  countLoggedDays,
-  getShadedDays,
   getSharedPlaces,
   requestFriend,
-  today,
   unfriend,
   useFriendProfile,
+  useSharedDaysByMonth,
 } from '@/data';
 import { colors, fonts } from '@/theme';
 
@@ -51,7 +49,12 @@ export default function FriendProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const friendId = (Array.isArray(id) ? id[0] : id) ?? '';
   const { data, loading, reload } = useFriendProfile(friendId);
-  const [visibleMonth, setVisibleMonth] = useState({ year: today.getFullYear(), month: today.getMonth() });
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+  const today = new Date();
+  const sharedDays = useSharedDaysByMonth(friendId, visibleMonth.year);
   const [saving, setSaving] = useState(false);
 
   const friend = data?.friend;
@@ -62,7 +65,7 @@ export default function FriendProfile() {
 
   if (!friend) {
     return (
-      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
         <BackButton label="Friends" />
         <Caption>{loading ? 'Loading…' : 'That person isn’t in your circle yet.'}</Caption>
       </Screen>
@@ -70,7 +73,7 @@ export default function FriendProfile() {
   }
 
   const places = getSharedPlaces(friend.id);
-  const daysShared = countLoggedDays(friend.id, visibleMonth.year);
+  const daysShared = Object.values(sharedDays.data ?? {}).reduce((total, days) => total + (days?.length ?? 0), 0);
   const stats = [
     { value: daysShared, label: 'days shared' },
     { value: places.length, label: 'saved spots' },
@@ -83,7 +86,7 @@ export default function FriendProfile() {
     });
 
   return (
-    <Screen topOffset={20} contentWidth={354} withTabBar={false}>
+    <Screen topOffset={20} contentWidth={354}>
       <BackButton label="Friends" style={styles.back} />
       <HeroTitle title="Profile" height={96} ornamentsLeft={277} style={styles.inset} />
 
@@ -155,7 +158,7 @@ export default function FriendProfile() {
             year={visibleMonth.year}
             month={visibleMonth.month}
             today={today}
-            shadedDays={getShadedDays(friend.id, visibleMonth.year, visibleMonth.month)}
+            shadedDays={sharedDays.data?.[visibleMonth.month] ?? []}
             onShiftMonth={shiftMonth}
             onSelectDay={(date) => router.push('/journal/' + friend.id + '?date=' + toDayParam(date) as Href)}
           />

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatLoggedDay, parseDayParam, toDayParam } from '@/components/calendar';
+import { formatLoggedDay, isSameDay, parseDayParam, toDayParam } from '@/components/calendar';
 import { Button, Caption, Card, ListRow, PageHeader, Photo, Screen, SectionHeading } from '@/components/ui';
 import { useCurrentUser, useDayLog } from '@/data';
 import type { Stop } from '@/data';
@@ -20,13 +20,14 @@ export default function LogDay() {
   const { data: dayLog, loading } = useDayLog(date);
   const stops = dayLog?.stops ?? [];
   const dayLabel = formatLoggedDay(date);
+  const title = isSameDay(date, new Date()) ? 'Today’s crumbs' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   const addCrumb = () => router.push(('/add-crumb?date=' + toDayParam(date)) as Href);
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: dateParam ? 'Calendar' : 'Home' }}
-        title={{ title: 'Today’s crumbs', fontSize: 44, lineHeight: 49.28 }}
+        title={{ title, fontSize: 44, lineHeight: 49.28 }}
         subtitle={(currentUser?.name ?? 'You') + ' · ' + dayLabel}
         style={styles.header}
       />

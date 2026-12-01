@@ -114,6 +114,7 @@ export class MemoryStore implements DataStore {
       locationServices: data.locationServices ?? true,
       weeklyEmail: data.weeklyEmail ?? false,
       darkMode: data.darkMode ?? false,
+      autoCrumbsEnabled: data.autoCrumbsEnabled ?? false,
     });
     return this;
   }

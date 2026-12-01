@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button, Caption, Photo, Screen, SectionHeading, StatusMessage, TextField, TitleRow } from '@/components/ui';
 import { useSession } from '@/session';
@@ -24,6 +24,9 @@ function authErrorMessage(reason: unknown): string {
 }
 
 export default function SignIn() {
+  const { height } = useWindowDimensions();
+  const compact = height < 760;
+  const veryCompact = height < 640;
   const { signIn, signUp } = useSession();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [name, setName] = useState('');
@@ -31,6 +34,7 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
+  const showCollage = height >= (mode === 'signup' ? 920 : 820) && !error;
 
   const submit = async () => {
     const trimmedEmail = email.trim();
@@ -60,25 +64,27 @@ export default function SignIn() {
   };
 
   return (
-    <Screen edge="statusBar" topOffset={7} paddingHorizontal={24} contentWidth={402} withTabBar={false}>
-      <View style={styles.header}>
+    <Screen edge="statusBar" topOffset={7} paddingHorizontal={24} contentWidth={402} withTabBar={false} scrollEnabled={false} contentStyle={styles.screenContent}>
+      <View style={[styles.header, compact && styles.compactHeader, veryCompact && styles.veryCompactHeader]}>
         <TitleRow title="Crumbs" fontSize={44} lineHeight={49.28} />
         <Text style={styles.tagline}>Little places. A life remembered.</Text>
       </View>
 
-      <View style={styles.content}>
-        <View style={styles.collage}>
-          {keepsakes.map((keepsake) => (
-            <View key={keepsake.caption} style={[styles.keepsakeTilt, { transform: [{ rotate: keepsake.rotate }] }]}>
-              <View style={styles.keepsake}>
-                <Photo photo={keepsake.photo} style={styles.keepsakePhoto} />
-                <Text style={styles.keepsakeCaption}>{keepsake.caption}</Text>
+      <View style={[styles.content, compact && styles.compactContent, veryCompact && styles.veryCompactContent]}>
+        {showCollage && (
+          <View style={styles.collage}>
+            {keepsakes.map((keepsake) => (
+              <View key={keepsake.caption} style={[styles.keepsakeTilt, { transform: [{ rotate: keepsake.rotate }] }]}>
+                <View style={styles.keepsake}>
+                  <Photo photo={keepsake.photo} style={styles.keepsakePhoto} />
+                  <Text style={styles.keepsakeCaption}>{keepsake.caption}</Text>
+                </View>
               </View>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        )}
 
-        <Text style={styles.welcome}>{mode === 'signup' ? 'Join Crumbs.' : 'Welcome back.'}</Text>
+        <Text style={[styles.welcome, compact && styles.compactWelcome]}>{mode === 'signup' ? 'Join Crumbs.' : 'Welcome back.'}</Text>
         <Text style={styles.memories}>
           {mode === 'signup' ? 'Make an account to start your trail.' : 'Your memories are right where you left them.'}
         </Text>
@@ -92,6 +98,7 @@ export default function SignIn() {
               setError(undefined);
             }}
             placeholder="Your name"
+            compact={compact}
           />
         )}
 
@@ -108,6 +115,7 @@ export default function SignIn() {
           autoCorrect={false}
           autoComplete="email"
           textContentType="emailAddress"
+          compact={compact}
         />
 
         <TextField
@@ -120,28 +128,30 @@ export default function SignIn() {
           placeholder="At least 6 characters"
           secureTextEntry
           textContentType={mode === 'signup' ? 'newPassword' : 'password'}
+          compact={compact}
         />
 
         {error && (
           <StatusMessage icon={require('@assets/icons/info.svg')} title="Could not continue" body={error} />
         )}
 
-        <Button label={submitting ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} onPress={submitting ? undefined : submit} />
+        <Button label={submitting ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} onPress={submitting ? undefined : submit} style={compact && styles.compactButton} />
 
-        <SectionHeading label="or" fontSize={19} ruleOpacity={0.6} />
+        <SectionHeading label="or" fontSize={compact ? 16 : 19} ruleOpacity={0.6} />
         <Button
           label={mode === 'signup' ? 'I already have an account' : 'New here? Create an account'}
           variant="secondary"
+          style={compact && styles.compactButton}
           onPress={() => {
             setMode(mode === 'signup' ? 'signin' : 'signup');
             setError(undefined);
           }}
         />
-        <Caption>
-          {mode === 'signup'
-            ? 'Creating an account stores your profile, crumbs and saved places in your Firebase account.'
-            : 'Google and Apple sign-in will be added once those providers are configured.'}
-        </Caption>
+        {mode === 'signup' && (
+          <Caption style={compact && styles.compactCaption}>
+            Creating an account stores your profile, crumbs and saved places in your Firebase account.
+          </Caption>
+        )}
       </View>
     </Screen>
   );
@@ -149,8 +159,8 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   header: {
-    gap: 20,
-    paddingBottom: 24,
+    gap: 16,
+    paddingBottom: 18,
   },
   tagline: {
     fontFamily: fonts.body,
@@ -159,35 +169,42 @@ const styles = StyleSheet.create({
     color: colors.bark,
   },
   content: {
-    gap: 22,
-    paddingBottom: 28,
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    gap: 16,
+    paddingBottom: 20,
   },
+  screenContent: { flexGrow: 1 },
+  compactHeader: { gap: 10, paddingBottom: 12 },
+  veryCompactHeader: { gap: 6, paddingBottom: 8 },
+  compactContent: { gap: 10, paddingBottom: 10 },
+  veryCompactContent: { gap: 6, paddingBottom: 4 },
   collage: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   keepsakeTilt: {
-    width: 180,
-    height: 214,
+    width: 124,
+    height: 142,
     alignItems: 'center',
     justifyContent: 'center',
   },
   keepsake: {
-    width: 170,
-    gap: 7,
-    padding: 7,
+    width: 116,
+    gap: 5,
+    padding: 5,
     backgroundColor: colors.cream,
     borderRadius: radii.card,
   },
   keepsakePhoto: {
-    width: 156,
-    height: 167,
+    width: 108,
+    height: 108,
   },
   keepsakeCaption: {
     fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 17.4,
+    fontSize: 10,
+    lineHeight: 14,
     color: colors.ink,
     textAlign: 'center',
   },
@@ -197,6 +214,9 @@ const styles = StyleSheet.create({
     lineHeight: 37.76,
     color: colors.ink,
   },
+  compactWelcome: { fontSize: 28, lineHeight: 33 },
+  compactButton: { minHeight: 42, paddingVertical: 8, paddingHorizontal: 12 },
+  compactCaption: { fontSize: 11, lineHeight: 15 },
   memories: {
     fontFamily: fonts.body,
     fontSize: 14,

@@ -24,7 +24,7 @@ export default function PlaceDetail() {
 
   if (!place) {
     return (
-      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
         <PageHeader back={{ label: 'Back' }} title={{ title: 'Not found', fontSize: 44, lineHeight: 49.28 }} />
         <Caption>That place isn’t in your crumbs yet.</Caption>
       </Screen>
@@ -34,7 +34,7 @@ export default function PlaceDetail() {
   const friends = place.friendIds.map(getPerson).filter((person) => person != null);
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Back' }}
         title={{ title: place.name, fontSize: 44, lineHeight: 49.28 }}

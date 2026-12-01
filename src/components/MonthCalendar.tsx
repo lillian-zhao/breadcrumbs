@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   shaded: {
-    backgroundColor: colors.toastWash,
+    backgroundColor: colors.calendarLoggedDay,
   },
   todayMarker: {
     position: 'absolute',

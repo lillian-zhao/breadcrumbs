@@ -33,7 +33,7 @@ export default function LinkedAccounts() {
   };
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Settings' }}
         title={{ title: 'Linked accounts', fontSize: 44, lineHeight: 49.28 }}

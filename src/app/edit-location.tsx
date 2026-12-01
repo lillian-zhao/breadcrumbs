@@ -32,7 +32,7 @@ export default function EditLocation() {
   const selected = suggestions.find((s) => s.id === selectedId) ?? suggestions[0];
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Map' }}
         title={{ title: 'Move this pin.', fontSize: 44, lineHeight: 49.28 }}

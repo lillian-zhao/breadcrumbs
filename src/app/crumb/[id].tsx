@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { formatLoggedDay } from '@/components/calendar';
 import {
   Avatar,
   Button,
@@ -13,31 +14,39 @@ import {
   Screen,
   SectionHeading,
 } from '@/components/ui';
-import { getCrumb, getPerson, getPlace } from '@/data';
+import { useSharedCrumbDetails } from '@/data';
 import { colors, fonts } from '@/theme';
 
 export default function FriendCrumbDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, friend: friendParam } = useLocalSearchParams<{ id: string; friend?: string }>();
   const crumbId = Array.isArray(id) ? id[0] : id;
-  const crumb = crumbId ? getCrumb(crumbId) : undefined;
-  const friend = crumb ? getPerson(crumb.friendId) : undefined;
-  const place = crumb ? getPlace(crumb.placeId) : undefined;
+  const friendId = Array.isArray(friendParam) ? friendParam[0] : friendParam;
+  const { data: details, loading, error } = useSharedCrumbDetails(friendId ?? '', crumbId ?? '');
 
-  if (!crumb || !friend) {
+  if (!details) {
     return (
-      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
-        <PageHeader back={{ label: 'Back' }} title={{ title: 'Not found', fontSize: 44, lineHeight: 49.28 }} />
-        <Caption>That crumb isn’t shared with you.</Caption>
+      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
+        <PageHeader back={{ label: 'Map' }} title={{ title: 'Shared crumb', fontSize: 44, lineHeight: 49.28 }} />
+        <Caption>
+          {loading
+            ? 'Loading this shared crumb…'
+            : error
+              ? 'Could not load this crumb.'
+              : 'This crumb is unavailable or was not shared with you.'}
+        </Caption>
       </Screen>
     );
   }
 
+  const { friend, crumb, date, stops } = details;
+  const time = crumb.visitedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: friend.name }}
-        title={{ title: crumb.place, fontSize: 44, lineHeight: 49.28 }}
-        subtitle={`${friend.name}’s crumb · ${crumb.time}`}
+        title={{ title: crumb.placeName, fontSize: 44, lineHeight: 49.28 }}
+        subtitle={`${friend.name}’s crumb · ${formatLoggedDay(date)}`}
         style={styles.header}
       />
 
@@ -59,48 +68,35 @@ export default function FriendCrumbDetail() {
         </View>
 
         <Photo photo={crumb.photo} style={styles.hero} />
-        <Caption>
-          {crumb.time} · A stop {friend.name} chose to share. Private days stay off this page.
-        </Caption>
+        <Caption>{time} · A stop {friend.name} chose to share. Private stops stay hidden.</Caption>
 
         <Card>
-          <Pill label="Friends" icon={require('@assets/icons/users.svg')} tintIcons tone="selected" />
-          <Text style={styles.note}>{crumb.note}</Text>
-          <ListRow
-            icon={require('@assets/icons/map-pin-row.svg')}
-            title={crumb.place}
-            subtitle={`${crumb.city} · ${crumb.time}`}
-            actionLabel="View place"
-            onAction={() => router.push(`/place/${crumb.placeId}` as Href)}
-          />
+          <Pill label="Shared with friends" icon={require('@assets/icons/users.svg')} tintIcons tone="selected" />
+          <Text style={styles.note}>{crumb.note || 'No note added.'}</Text>
+          <ListRow title={crumb.placeName} subtitle={`${crumb.city} · ${time}`} />
         </Card>
 
-        <SectionHeading label="this stop" fontSize={19} ruleOpacity={0.6} />
-        {place && (
-          <ListRow
-            title={place.name}
-            subtitle={`${place.city} · ${place.category}`}
-            actionLabel="Open"
-            onAction={() => router.push(`/place/${place.id}` as Href)}
-          />
+        <SectionHeading label="other shared crumbs that day" fontSize={19} ruleOpacity={0.6} />
+        {stops.length > 0 ? (
+          stops.map((stop) => (
+            <ListRow
+              key={stop.id}
+              title={stop.name}
+              subtitle={`${stop.time} · ${stop.city} · ${stop.photoCount} ${stop.photoCount === 1 ? 'photo' : 'photos'}`}
+              actionLabel="View"
+              onAction={() => router.push(`/crumb/${stop.id}?friend=${friend.id}` as Href)}
+            />
+          ))
+        ) : (
+          <Caption>No other shared crumbs from this day.</Caption>
         )}
-        <ListRow
-          title={`${friend.name}’s day`}
-          subtitle="See the rest of the crumbs they shared today"
-          actionLabel="Journal"
-          onAction={() => router.push(`/journal/${friend.id}` as Href)}
-        />
 
-        <View style={styles.actions}>
-          <Button
-            label="See on map"
-            variant="secondary"
-            icon={require('@assets/icons/map-pin-row.svg')}
-            fill
-            onPress={() => router.push(`/map-day/${friend.id}` as Href)}
-          />
-          <Button label={`Back to ${friend.name}`} fill onPress={() => router.back()} />
-        </View>
+        <Button
+          label="See shared pins on map"
+          variant="secondary"
+          icon={require('@assets/icons/map-pin-row.svg')}
+          onPress={() => router.push(`/map-day/${friend.id}` as Href)}
+        />
       </View>
     </Screen>
   );
@@ -136,9 +132,5 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 26,
     color: colors.ink,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 10,
   },
 });

@@ -16,6 +16,7 @@ export const colors = {
   scrim: 'rgba(0, 0, 0, 0.47)',
   toastLine: 'rgba(189, 170, 114, 0.38)',
   toastWash: 'rgba(189, 170, 114, 0.19)',
+  calendarLoggedDay: 'rgba(146, 78, 13, 0.14)',
 } as const;
 
 export const mapColors = {

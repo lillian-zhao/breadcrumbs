@@ -36,7 +36,7 @@ export default function ShareMemory() {
   };
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <View style={styles.sheet}>
         <View style={styles.handle} />
         <View style={styles.heading}>

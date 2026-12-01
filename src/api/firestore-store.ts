@@ -250,6 +250,7 @@ export const firestoreStore: DataStore = {
       locationServices: (d.locationServices as boolean | undefined) ?? true,
       weeklyEmail: (d.weeklyEmail as boolean | undefined) ?? false,
       darkMode: (d.darkMode as boolean | undefined) ?? false,
+      autoCrumbsEnabled: (d.autoCrumbsEnabled as boolean | undefined) ?? false,
     };
   },
 

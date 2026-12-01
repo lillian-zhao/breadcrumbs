@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   shaded: {
-    backgroundColor: colors.toastWash,
+    backgroundColor: colors.calendarLoggedDay,
   },
   todayCell: {
     backgroundColor: colors.crumb,

@@ -21,7 +21,7 @@ import type { Audience, UserId } from './types';
  *   albums/{albumId}
  *     userId, title, coverPhotoPath, photoIds, createdAt
  *   preferences/{userId}
- *     notifications, locationServices, weeklyEmail, darkMode
+ *     notifications, locationServices, weeklyEmail, darkMode, autoCrumbsEnabled
  *   linkedAccounts/{userId}_{provider}
  *     userId, provider, connected, createdAt
  *
@@ -90,6 +90,7 @@ export interface PreferencesData {
   locationServices: boolean;
   weeklyEmail: boolean;
   darkMode: boolean;
+  autoCrumbsEnabled: boolean;
 }
 
 export interface LinkedAccountData {

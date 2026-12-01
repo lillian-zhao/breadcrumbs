@@ -4,18 +4,19 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Image } from 'expo-image';
 
-import { Button, Caption, ListRow, Screen, SectionHeading, StatusMessage, TextField } from '@/components/ui';
-import { currentUser } from '@/data';
+import { Avatar, Button, Caption, ListRow, Screen, SectionHeading, StatusMessage, TextField } from '@/components/ui';
+import { emptyPhoto, useCurrentUser } from '@/data';
 import { useSession } from '@/session';
 import { colors, fonts } from '@/theme';
 
 export default function DeleteAccount() {
   const { signOut } = useSession();
+  const { data: currentUser, loading } = useCurrentUser();
   const [confirmation, setConfirmation] = useState('');
   const ready = confirmation.trim().toUpperCase() === 'DELETE';
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <View style={styles.sheet}>
         <View style={styles.handle} />
         <View style={styles.heading}>
@@ -29,13 +30,26 @@ export default function DeleteAccount() {
           <Text style={styles.warningLabel}>Permanent · Can’t be undone</Text>
         </View>
 
+        <View style={styles.identity}>
+          <Avatar photo={currentUser?.avatar ?? emptyPhoto} size={56} />
+          <View style={styles.identityText}>
+            <Text style={styles.identityName}>{currentUser?.name ?? (loading ? 'Loading account…' : 'Your account')}</Text>
+            {currentUser?.handle ? <Caption>{currentUser.handle}</Caption> : null}
+          </View>
+        </View>
+
         <Text style={styles.body}>
-          This removes {currentUser.name}’s days, photos, saved spots and friend connections from Breadcrumbs on every
-          device.
+          {currentUser
+            ? `This removes ${currentUser.name}’s days, photos, saved spots and friend connections from Breadcrumbs on every device.`
+            : 'This removes the signed-in account’s days, photos, saved spots and friend connections from Breadcrumbs on every device.'}
         </Text>
 
         <SectionHeading label="this will be gone" fontSize={19} ruleOpacity={0.6} />
-        <ListRow title={`${currentUser.daysLogged} days logged`} subtitle="Your journal and weekly recaps" actionLabel="Removed" />
+        <ListRow
+          title={currentUser ? `${currentUser.daysLogged} days logged` : loading ? 'Loading account details…' : 'Your logged days'}
+          subtitle="Your journal and weekly recaps"
+          actionLabel="Removed"
+        />
         <ListRow title="Photos & saved places" subtitle="Spots, photos and crumbs" actionLabel="Removed" />
         <ListRow title="Friends & follows" subtitle="Your people list on this account" actionLabel="Removed" />
 
@@ -69,7 +83,6 @@ export default function DeleteAccount() {
             }}
           />
         </View>
-        <Button label="Cancel · Back to Settings" variant="secondary" onPress={() => router.back()} />
       </View>
     </Screen>
   );
@@ -114,6 +127,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.white,
   },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  identityText: { flex: 1, gap: 4 },
+  identityName: { color: colors.ink, fontFamily: fonts.display, fontSize: 21 },
   body: {
     fontFamily: fonts.body,
     fontSize: 14,

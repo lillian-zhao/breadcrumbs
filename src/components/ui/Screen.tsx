@@ -16,6 +16,7 @@ type Props = {
   paddingHorizontal?: number;
   contentWidth?: number;
   contentStyle?: StyleProp<ViewStyle>;
+  scrollEnabled?: boolean;
 };
 
 export function Screen({
@@ -26,6 +27,7 @@ export function Screen({
   paddingHorizontal = 0,
   contentWidth,
   contentStyle,
+  scrollEnabled = true,
 }: Props) {
   const statusBarTop = useScreenTop(topOffset);
   const insets = useSafeAreaInsets();
@@ -35,13 +37,14 @@ export function Screen({
   return (
     <KeyboardAvoidingView
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? undefined : 'height'}
+      behavior={Platform.OS === 'ios' ? undefined : 'padding'}
     >
       <ScrollView
         style={styles.screen}
+        scrollEnabled={scrollEnabled}
         contentContainerStyle={[
           { paddingTop, paddingBottom, paddingHorizontal },
-          contentWidth !== undefined && { width: contentWidth, alignSelf: 'center' },
+          contentWidth !== undefined && { width: '100%', maxWidth: contentWidth, alignSelf: 'center' },
           contentStyle,
         ]}
         keyboardShouldPersistTaps="handled"

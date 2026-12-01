@@ -71,7 +71,7 @@ export default function People() {
   const listLabel = tab === 'followers' ? 'followers' : 'following';
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} contentWidth={402} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} contentWidth={402}>
       <PageHeader
         back={{ label: 'Profile' }}
         title={{ title: 'Your people', fontSize: 44, lineHeight: 49.28 }}

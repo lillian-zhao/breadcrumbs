@@ -9,7 +9,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.aliciach.breadcrumbs",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.aliciach.breadcrumbs",
@@ -28,10 +31,40 @@
       "expo-image",
       "expo-font",
       "expo-router",
-      "expo-maps"
+      "expo-maps",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Breadcrumbs to identify places where you spend time.",
+          "locationAlwaysAndWhenInUsePermission": "Allow Breadcrumbs to create private crumbs after you stay somewhere.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Breadcrumbs to match nearby photos to your private crumbs.",
+          "isAccessMediaLocationEnabled": true,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "c4f76170-52d8-470e-901c-c0fc69af9290"
+      }
     }
   }
 }

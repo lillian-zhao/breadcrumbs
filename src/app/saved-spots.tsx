@@ -32,7 +32,7 @@ export default function SavedSpots() {
   }, [query, savedPlaces, removedIds]);
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Profile' }}
         title={{ title: 'Saved spots', fontSize: 44, lineHeight: 49.28 }}

@@ -1,6 +1,14 @@
-import { createContext, use, useMemo, type PropsWithChildren } from 'react';
+import { createContext, use, useEffect, useMemo, type PropsWithChildren } from 'react';
 
 import { signIn as fbSignIn, signOut as fbSignOut, signUp as fbSignUp, useAuthUser } from '@/api/auth';
+import { api } from '@/api/client';
+import {
+  logAutoCrumbLocationAfterSignIn,
+  resumeAutoCrumbTracking,
+  resetAutoCrumbSession,
+  stopAutoCrumbTracking,
+  updateAutoCrumbConfig,
+} from '@/lib/auto-crumbs';
 
 type Session = {
   userId: string;
@@ -19,6 +27,29 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 export function SessionProvider({ children }: PropsWithChildren) {
   const user = useAuthUser();
 
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const restoreAutoCrumbSetting = async () => {
+      try {
+        const actor = { userId: user.uid };
+        const preferences = await api.preferences.get(actor, user.uid);
+        if (!active) return;
+        const enabled = preferences?.autoCrumbsEnabled ?? false;
+        await updateAutoCrumbConfig({ enabled });
+        if (enabled && (await resumeAutoCrumbTracking())) {
+          await logAutoCrumbLocationAfterSignIn();
+        }
+      } catch (error) {
+        console.warn('[AutoCrumb] Could not restore the account setting after sign-in.', error);
+      }
+    };
+    void restoreAutoCrumbSetting();
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
   const value = useMemo<SessionContextValue>(
     () => ({
       session: user ? { userId: user.uid } : null,
@@ -29,6 +60,22 @@ export function SessionProvider({ children }: PropsWithChildren) {
         await fbSignUp(email, password, name);
       },
       signOut: async () => {
+        // Stop device-level tracking before ending the account session, so a
+        // later user on this device cannot inherit an open stay.
+        const cleanupErrors: unknown[] = [];
+        try {
+          await stopAutoCrumbTracking();
+        } catch (error) {
+          cleanupErrors.push(error);
+        }
+        try {
+          await resetAutoCrumbSession();
+        } catch (error) {
+          cleanupErrors.push(error);
+        }
+        if (cleanupErrors.length) {
+          console.warn('[AutoCrumb] Could not fully clean up tracking during sign-out.', cleanupErrors);
+        }
         await fbSignOut();
       },
     }),

@@ -24,6 +24,7 @@ type Props = {
   autoComplete?: TextInputProps['autoComplete'];
   autoCorrect?: boolean;
   textContentType?: TextInputProps['textContentType'];
+  compact?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -41,13 +42,14 @@ export function TextField({
   autoComplete,
   autoCorrect,
   textContentType,
+  compact = false,
   style,
 }: Props) {
   return (
-    <View style={[styles.field, style]}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={[styles.field, compact && styles.compactField, style]}>
+      <Text style={[styles.label, compact && styles.compactLabel]}>{label}</Text>
       <TextInput
-        style={[styles.input, multiline && styles.multiline]}
+        style={[styles.input, compact && styles.compactInput, multiline && styles.multiline]}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -87,6 +89,9 @@ const styles = StyleSheet.create({
     lineHeight: 21.7,
     color: colors.ink,
   },
+  compactField: { gap: 4 },
+  compactLabel: { fontSize: 11 },
+  compactInput: { paddingVertical: 7, paddingHorizontal: 10, fontSize: 13, lineHeight: 18.2 },
   multiline: {
     minHeight: 96,
   },

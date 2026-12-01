@@ -2,8 +2,8 @@ import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { HeroTitle, Photo, PhotoCard, Screen, SectionHeading } from '@/components/ui';
-import { emptyPhoto, useFriends, useRecentPhotos } from '@/data';
+import { HeroTitle, Photo, PhotoCard, Pill, Screen, SectionHeading } from '@/components/ui';
+import { emptyPhoto, useFriends, useHighlights, useRecentPhotos } from '@/data';
 import { colors, fonts, radii } from '@/theme';
 
 const wrappedPositions = [
@@ -16,6 +16,7 @@ const wrappedPositions = [
 export default function Home() {
   const { data: recentPhotos = [] } = useRecentPhotos(wrappedPositions.length);
   const { data: friends = [] } = useFriends();
+  const { data: highlights = [] } = useHighlights();
   const weeklyWrapped = wrappedPositions.map((_, index) => recentPhotos[index] ?? emptyPhoto);
 
   return (
@@ -53,6 +54,29 @@ export default function Home() {
             subtitle={`${friend.places} places, ${friend.newPlaces} new`}
             onPress={() => router.push(`/friend/${friend.id}` as Href)}
           />
+        ))}
+      </View>
+
+      <SectionHeading label="recent highlights" gap={9} labelInset={5} style={styles.highlightsHeading} />
+
+      <View style={styles.highlights}>
+        {highlights.map((highlight) => (
+          <Pressable
+            key={highlight.id}
+            style={styles.highlight}
+            onPress={() => router.push(`/crumb/${highlight.id}?friend=${highlight.friendId}` as Href)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.highlightTitle}>{highlight.friendName ?? 'A friend'}’s recent highlight</Text>
+            <View style={styles.highlightDetails}>
+              <View style={styles.tags}>
+                <Pill label={highlight.tag} size="tag" tone="toast" />
+                <Pill label={highlight.date} size="tag" tone="outline" />
+              </View>
+              <Pill label="crumbs" size="action" tone="plain" trailingIcon={require('@assets/icons/arrow-up-right.svg')} />
+            </View>
+            <Photo photo={highlight.photo} style={styles.highlightPhoto} />
+          </Pressable>
         ))}
       </View>
     </Screen>
@@ -118,5 +142,33 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     columnGap: 8,
     rowGap: 14,
+  },
+  highlightsHeading: {
+    marginTop: 27,
+    height: 37,
+  },
+  highlights: {
+    marginTop: 4,
+    gap: 28,
+  },
+  highlight: {
+    gap: 12,
+  },
+  highlightTitle: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.ink,
+  },
+  highlightDetails: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  tags: {
+    flexDirection: 'row',
+    gap: 7,
+  },
+  highlightPhoto: {
+    height: 228,
   },
 });

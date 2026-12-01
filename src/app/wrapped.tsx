@@ -47,7 +47,7 @@ export default function WeeklyWrapped() {
   const title = friendId ? 'Their week.' : 'Your week.';
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: friendId ? 'Back' : 'Home' }}
         title={{ title, fontSize: 44, lineHeight: 49.28 }}

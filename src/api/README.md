@@ -33,7 +33,7 @@ crumbs/{crumbId}                 userId, placeName, city, visitedAt, note, audie
 photos/{photoId}                 storagePath
 savedPlaces/{savedPlaceId}       userId, name, category, price, photoPath, createdAt
 albums/{albumId}                 userId, title, coverPhotoPath, photoIds, createdAt
-preferences/{userId}             notifications, locationServices, weeklyEmail, darkMode
+preferences/{userId}             notifications, locationServices, weeklyEmail, darkMode, autoCrumbsEnabled
 linkedAccounts/{userId}_{provider} userId, provider, connected, createdAt
 ~~~
 

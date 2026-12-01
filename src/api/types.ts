@@ -139,6 +139,7 @@ export interface Preferences {
   locationServices: boolean;
   weeklyEmail: boolean;
   darkMode: boolean;
+  autoCrumbsEnabled: boolean;
 }
 
 export interface LinkedAccount {
