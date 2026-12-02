@@ -114,8 +114,9 @@ async function matchingPhotos(session: AutoCrumbSession, until: Date): Promise<s
     });
     const assets = await new Query()
       .eq(AssetField.MEDIA_TYPE, MediaType.IMAGE)
-      .gte(AssetField.CREATION_TIME, Math.floor(matchFrom / 1000))
-      .lte(AssetField.CREATION_TIME, Math.floor(until.getTime() / 1000))
+      // Query's native date predicates use milliseconds; Asset.getCreationTime() uses seconds.
+      .gte(AssetField.CREATION_TIME, matchFrom)
+      .lte(AssetField.CREATION_TIME, until.getTime())
       .orderBy(AssetField.CREATION_TIME)
       .limit(30)
       .exe();
