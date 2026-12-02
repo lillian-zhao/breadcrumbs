@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { registerRefresher } from './refresh';
+
 export type AsyncState<T> = {
   data: T | undefined;
   error: Error | undefined;
@@ -27,10 +29,11 @@ export function useAsync<T>(load: () => Promise<T>, deps: readonly (string | num
   });
   const key = JSON.stringify(deps);
 
-  const run = useCallback(() => {
+  // `silent` keeps `loading` false so pull-to-refresh doesn't swap content for "Loading…" text.
+  const run = useCallback((silent = false): Promise<void> => {
     const id = ++requestId.current;
-    setLoading(true);
-    latestLoad
+    if (!silent) setLoading(true);
+    return latestLoad
       .current()
       .then((value) => {
         if (id !== requestId.current) return;
@@ -49,7 +52,17 @@ export function useAsync<T>(load: () => Promise<T>, deps: readonly (string | num
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  useFocusEffect(run);
+  useFocusEffect(
+    useCallback(() => {
+      void run();
+      // While focused, pull-to-refresh on this screen re-runs this loader too.
+      return registerRefresher(() => run(true));
+    }, [run]),
+  );
 
-  return { data, error, loading, reload: run };
+  const reload = useCallback(() => {
+    void run();
+  }, [run]);
+
+  return { data, error, loading, reload };
 }

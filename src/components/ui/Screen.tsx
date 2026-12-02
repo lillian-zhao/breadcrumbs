@@ -1,7 +1,16 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { refreshAll } from '@/hooks/refresh';
 import { useScreenTop } from '@/hooks/useScreenTop';
 import { colors, layout } from '@/theme';
 
@@ -17,6 +26,8 @@ type Props = {
   contentWidth?: number;
   contentStyle?: StyleProp<ViewStyle>;
   scrollEnabled?: boolean;
+  /** Pull down to reload this screen's data. On by default whenever the screen scrolls. */
+  refreshable?: boolean;
 };
 
 export function Screen({
@@ -28,11 +39,22 @@ export function Screen({
   contentWidth,
   contentStyle,
   scrollEnabled = true,
+  refreshable = true,
 }: Props) {
   const statusBarTop = useScreenTop(topOffset);
   const insets = useSafeAreaInsets();
   const paddingTop = edge === 'statusBar' ? statusBarTop : insets.top + topOffset;
   const paddingBottom = withTabBar ? layout.tabBarClearance : Math.max(insets.bottom, 28);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refreshAll();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <KeyboardAvoidingView
@@ -49,6 +71,19 @@ export function Screen({
         ]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
+        refreshControl={
+          refreshable ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              enabled={scrollEnabled}
+              tintColor={colors.bark}
+              colors={[colors.crumb]}
+              // Android draws the spinner at the very top; keep it below the status bar.
+              progressViewOffset={insets.top}
+            />
+          ) : undefined
+        }
       >
         {children}
       </ScrollView>
