@@ -3,6 +3,7 @@ import { Gloock_400Regular } from '@expo-google-fonts/gloock';
 import { useFonts } from 'expo-font';
 import { router, Stack, type Href, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -35,10 +36,41 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { session } = useSession();
+  const pathname = usePathname();
+  // Tab the bottom nav is jumping to from a screen pushed over the tabs. While set, stack
+  // animations are off so the pushed screens disappear instantly instead of sliding away.
+  const [jumpTarget, setJumpTarget] = useState<string | null>(null);
+
+  const goToTab = (href: string) => {
+    if (router.canDismiss()) setJumpTarget(href);
+    else router.replace(href as Href);
+  };
+
+  // Runs after the render that turned animations off has been committed, so the pop is instant.
+  useEffect(() => {
+    if (!jumpTarget) return;
+    router.dismissAll();
+    router.replace(jumpTarget as Href);
+    // Safety net so animations can't stay disabled if the navigation never lands.
+    const timeout = setTimeout(() => setJumpTarget(null), 1000);
+    return () => clearTimeout(timeout);
+  }, [jumpTarget]);
+
+  // Once the tab is showing, turn animations back on (next frame, after the pop is committed).
+  useEffect(() => {
+    if (!jumpTarget || pathname !== jumpTarget) return;
+    const frame = requestAnimationFrame(() => setJumpTarget(null));
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, jumpTarget]);
 
   return (
     <View style={styles.root}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.paper },
+          ...(jumpTarget ? { animation: 'none' as const } : null),
+        }}>
         <Stack.Protected guard={!!session} redirectTo={'/sign-in' as Href}>
           <Stack.Screen name="add-crumb" />
           <Stack.Screen name="(tabs)" />
@@ -71,12 +103,12 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Screen name="account-deleted" />
       </Stack>
-      {session ? <BottomNavigation /> : null}
+      {session ? <BottomNavigation onSelectTab={goToTab} /> : null}
     </View>
   );
 }
 
-function BottomNavigation() {
+function BottomNavigation({ onSelectTab }: { onSelectTab: (href: string) => void }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const isAccountDeleted = pathname === '/account-deleted';
@@ -97,7 +129,7 @@ function BottomNavigation() {
           label={tab.label}
           icon={tab.icon}
           isFocused={tab.active}
-          onPress={() => router.replace(tab.href as Href)}
+          onPress={() => onSelectTab(tab.href)}
         />
       ))}
     </View>
