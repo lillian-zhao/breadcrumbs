@@ -174,6 +174,7 @@ export function usePinDetails(crumbId: string) {
         city: stop.city,
         photoCount: stop.photoCount,
         photo: stop.photo ? await resolvePhoto(stop.photo.storagePath) : undefined,
+        photos: await resolvePhotos(stop.photos.map((photo) => photo.storagePath)),
       })),
     );
 
@@ -190,16 +191,15 @@ export type WeeklyCrumb = Omit<MapCrumb, 'latitude' | 'longitude'> & {
 };
 
 function weekBounds(now: Date) {
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  start.setDate(start.getDate() - start.getDay());
-  const end = new Date(start);
-  end.setDate(start.getDate() + 6);
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = new Date(end);
+  start.setDate(start.getDate() - 6);
   const keys: string[] = [];
   for (const day = new Date(start); day <= end; day.setDate(day.getDate() + 1)) keys.push(dateKey(day));
   return { start, end, keys };
 }
 
-/** Current local calendar week's crumbs, each with its first attached image. */
+/** Crumbs from the current rolling seven-day window, each with its first attached image. */
 export function useWeeklyCrumbs(targetUserId?: string, now = new Date()) {
   const userId = useCurrentUserId();
   const ownerId = targetUserId ?? userId;

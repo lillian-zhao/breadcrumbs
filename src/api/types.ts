@@ -80,6 +80,7 @@ export interface DayStop {
   city: string;
   photoCount: number;
   photo: CrumbPhoto | null;
+  photos: CrumbPhoto[];
 }
 
 /** A day's aggregated log, derived from that day's crumbs. */

@@ -399,17 +399,17 @@ export function createApi(options: ApiOptions) {
       const stops: DayStop[] = [];
       const photos: CrumbPhoto[] = [];
       for (const c of visibleMatches) {
-        const firstPhotoId = c.photoIds[0];
-        const photo = firstPhotoId ? await toPhoto(firstPhotoId) : null;
+        const stopPhotos = await Promise.all(c.photoIds.map(toPhoto));
         stops.push({
           id: c.id,
           name: c.placeName,
           time: c.visitedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
           city: c.city,
           photoCount: c.photoIds.length,
-          photo,
+          photo: stopPhotos[0] ?? null,
+          photos: stopPhotos,
         });
-        for (const pid of c.photoIds) photos.push(await toPhoto(pid));
+        photos.push(...stopPhotos);
       }
 
       return {

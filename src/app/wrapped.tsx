@@ -16,8 +16,8 @@ function dateFromKey(key: string) {
 }
 
 function weekLabel(now = new Date()) {
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
   const sameMonth = start.getMonth() === end.getMonth();
   const monthStart = start.toLocaleDateString('en-US', { month: 'short' });
   const monthEnd = end.toLocaleDateString('en-US', { month: 'short' });

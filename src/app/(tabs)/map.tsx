@@ -10,6 +10,13 @@ import { colors, fonts, radii } from '@/theme';
 type MapView = 'mine' | 'friends' | 'all';
 type DateBound = 'from' | 'to';
 
+function getDefaultDateRange() {
+  const to = new Date();
+  const from = new Date(to);
+  from.setDate(from.getDate() - 6);
+  return { from, to };
+}
+
 function dateKey(date: Date | null) {
   if (!date) return undefined;
   const year = date.getFullYear();
@@ -22,11 +29,18 @@ function displayDate(date: Date | null) {
   return date?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) ?? 'Choose date';
 }
 
+function isBeforeDate(date: Date, minimum: Date | null) {
+  if (!minimum) return false;
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+    < new Date(minimum.getFullYear(), minimum.getMonth(), minimum.getDate()).getTime();
+}
+
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<MapView>('mine');
-  const [fromDate, setFromDate] = useState<Date | null>(null);
-  const [toDate, setToDate] = useState<Date | null>(null);
+  const [defaultDateRange] = useState(getDefaultDateRange);
+  const [fromDate, setFromDate] = useState<Date | null>(defaultDateRange.from);
+  const [toDate, setToDate] = useState<Date | null>(defaultDateRange.to);
   const [activeDateBound, setActiveDateBound] = useState<DateBound | null>(null);
   const [draftDate, setDraftDate] = useState(new Date());
   const [calendarMonth, setCalendarMonth] = useState(new Date());
@@ -34,8 +48,12 @@ export default function MapScreen() {
 
   const selectedDate = (bound: DateBound) => (bound === 'from' ? fromDate : toDate);
   const saveDate = (bound: DateBound, date: Date | null) => {
-    if (bound === 'from') setFromDate(date);
-    else setToDate(date);
+    if (bound === 'from') {
+      setFromDate(date);
+      if (date && toDate && isBeforeDate(toDate, date)) setToDate(date);
+    } else if (!date || !isBeforeDate(date, fromDate)) {
+      setToDate(date);
+    }
   };
   const openDateSelector = (bound: DateBound) => {
     const currentDate = selectedDate(bound) ?? new Date();
@@ -61,7 +79,7 @@ export default function MapScreen() {
       <PageHeader
         back={{ raised: true }}
         title={{ title: 'Map', fontSize: 64, lineHeight: 70.4, ornaments: 'map', height: 78 }}
-        subtitle={fromDate || toDate ? `Showing ${dateSummary}` : 'Showing all pins'}
+        subtitle={fromDate || toDate ? `Showing crumbs ${dateSummary}` : 'Showing all crumbs'}
         gap={14}
         style={[styles.header, {
           paddingTop: insets.top + 18,
@@ -156,19 +174,22 @@ export default function MapScreen() {
             <View style={styles.calendarGrid}>
               {calendarCells.map((day, index) => {
                 if (day === null) return <View key={`empty-${index}`} style={styles.calendarCell} />;
+                const candidateDate = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day);
+                const isDisabled = activeDateBound === 'to' && isBeforeDate(candidateDate, fromDate);
                 const isSelected = draftDate.getFullYear() === calendarMonth.getFullYear()
                   && draftDate.getMonth() === calendarMonth.getMonth()
                   && draftDate.getDate() === day;
                 return (
                   <Pressable
                     key={day}
-                    style={[styles.calendarCell, styles.dayCell, isSelected && styles.selectedDay]}
-                    onPress={() => setDraftDate(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day))}
+                    style={[styles.calendarCell, styles.dayCell, isSelected && styles.selectedDay, isDisabled && styles.disabledDay]}
+                    onPress={() => { if (!isDisabled) setDraftDate(candidateDate); }}
+                    disabled={isDisabled}
                     accessibilityRole="button"
-                    accessibilityLabel={new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day).toLocaleDateString()}
-                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={candidateDate.toLocaleDateString()}
+                    accessibilityState={{ selected: isSelected, disabled: isDisabled }}
                   >
-                    <Text style={[styles.dayText, isSelected && styles.selectedDayText]}>{day}</Text>
+                    <Text style={[styles.dayText, isSelected && styles.selectedDayText, isDisabled && styles.disabledDayText]}>{day}</Text>
                   </Pressable>
                 );
               })}
@@ -257,6 +278,8 @@ const styles = StyleSheet.create({
   dayText: { color: colors.ink, fontFamily: fonts.body, fontSize: 14 },
   selectedDay: { backgroundColor: colors.crumb },
   selectedDayText: { color: colors.white, fontFamily: fonts.bodySemiBold },
+  disabledDay: { opacity: 0.35 },
+  disabledDayText: { color: colors.muted },
   modalActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10 },
   modalRightActions: { flexDirection: 'row', gap: 20 },
   modalActionText: { color: colors.bark, fontFamily: fonts.bodySemiBold, fontSize: 15 },

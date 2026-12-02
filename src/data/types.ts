@@ -159,6 +159,7 @@ export type Stop = {
   city: string;
   photoCount: number;
   photo?: Photo;
+  photos?: Photo[];
 };
 
 export type Audience = 'private' | 'friends';

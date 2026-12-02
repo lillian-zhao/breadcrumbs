@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { HeroTitle, Photo, PhotoCard, Pill, Screen, SectionHeading } from '@/components/ui';
-import { emptyPhoto, useFriends, useHighlights, useRecentPhotos } from '@/data';
+import { emptyPhoto, useFriends, useHighlights, useWeeklyCrumbs } from '@/data';
 import { colors, fonts, radii } from '@/theme';
 
 const wrappedPositions = [
@@ -14,10 +14,11 @@ const wrappedPositions = [
 ];
 
 export default function Home() {
-  const { data: recentPhotos = [] } = useRecentPhotos(wrappedPositions.length);
+  const { data: weeklyCrumbs = [] } = useWeeklyCrumbs();
   const { data: friends = [] } = useFriends();
   const { data: highlights = [] } = useHighlights();
-  const weeklyWrapped = wrappedPositions.map((_, index) => recentPhotos[index] ?? emptyPhoto);
+  const weeklyPhotos = weeklyCrumbs.flatMap((crumb) => crumb.photo ? [crumb.photo] : []);
+  const weeklyWrapped = wrappedPositions.map((_, index) => weeklyPhotos[index] ?? emptyPhoto);
 
   return (
     <Screen contentWidth={336}>

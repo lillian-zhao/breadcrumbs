@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { formatLoggedDay } from '@/components/calendar';
 import { LocationMap } from '@/components/LocationMap';
-import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SectionHeading } from '@/components/ui';
+import { Button, Caption, Card, ListRow, PageHeader, Photo, Pill, Screen, SectionHeading } from '@/components/ui';
 import { usePinDetails } from '@/data';
 import { colors, fonts } from '@/theme';
 
@@ -15,9 +15,9 @@ export default function PinDetailsScreen() {
   if (!details) {
     return (
       <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
-        <PageHeader back={{ label: 'Map' }} title={{ title: 'Pin details', fontSize: 44, lineHeight: 49.28 }} />
+        <PageHeader back={{ label: 'Map' }} title={{ title: 'Crumb details', fontSize: 44, lineHeight: 49.28 }} />
         <Caption>
-          {loading ? 'Loading this pin…' : error ? 'Could not load this pin.' : 'That pin could not be found.'}
+          {loading ? 'Loading this crumb…' : error ? 'Could not load this crumb.' : 'That crumb could not be found.'}
         </Caption>
       </Screen>
     );
@@ -25,6 +25,11 @@ export default function PinDetailsScreen() {
 
   const { pin, date, stops } = details;
   const selectedStop = stops.find((stop) => stop.id === pin.id);
+  const crumbPhotos = selectedStop?.photos?.length
+    ? selectedStop.photos
+    : selectedStop?.photo
+      ? [selectedStop.photo]
+      : [];
   const associatedStops = stops.filter((stop) => stop.id !== pin.id);
 
   return (
@@ -45,13 +50,21 @@ export default function PinDetailsScreen() {
         />
 
         <Card>
-          <Pill label="Selected pin" tone="selected" />
+          <Pill label="Selected crumb" tone="selected" />
           <Text style={styles.pinName}>{pin.placeName}</Text>
           <Caption>
             {selectedStop?.time ?? pin.visitedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
             {' · '}{pin.city}
           </Caption>
         </Card>
+
+        {crumbPhotos.length > 0 && (
+          <View style={styles.crumbPhotos}>
+            {crumbPhotos.map((photo, index) => (
+              <Photo key={index} photo={photo} style={styles.crumbPhoto} />
+            ))}
+          </View>
+        )}
 
         <SectionHeading label="other crumbs this day" fontSize={19} ruleOpacity={0.6} />
         {associatedStops.length > 0 ? (
@@ -60,7 +73,7 @@ export default function PinDetailsScreen() {
               key={stop.id}
               title={stop.name}
               subtitle={`${stop.time} · ${stop.city} · ${stop.photoCount} ${stop.photoCount === 1 ? 'photo' : 'photos'}`}
-              actionLabel="View pin"
+              actionLabel="View crumb"
               onAction={() => router.push(`/pin/${stop.id}` as Href)}
             />
           ))
@@ -69,7 +82,7 @@ export default function PinDetailsScreen() {
         )}
 
         <Button
-          label="Edit this pin"
+          label="Edit this crumb"
           variant="secondary"
           icon={require('@assets/icons/locate-fixed.svg')}
           onPress={() => router.push(`/edit-location?stop=${pin.id}` as Href)}
@@ -92,6 +105,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.paper,
   },
+  crumbPhotos: { gap: 10 },
+  crumbPhoto: { width: '100%', height: 240, borderRadius: 12 },
   pinName: {
     fontFamily: fonts.display,
     fontSize: 23,
