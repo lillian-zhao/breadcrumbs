@@ -1,28 +1,32 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { PhotoCropper, type PhotoCropperHandle } from '@/components/PhotoCropper';
 import { Button, Caption, Card, PageHeader, Photo, Pill, Screen, SectionHeading, TextField } from '@/components/ui';
-import { emptyPhoto, updateProfile, useCurrentUser } from '@/data';
-import { pickImageFromLibrary } from '@/lib/image-picker';
+import { updateProfile, useCurrentUser } from '@/data';
+import { PHOTO_COMPRESSION_QUALITY, pickImageFromLibrary } from '@/lib/image-picker';
 import { addPendingPhoto } from '@/lib/pending-photos';
+import { exportImage, rotateImage, type EditableImage } from '@/lib/photo-edit';
 import { uploadPhoto } from '@/lib/upload';
 
 type Tool = 'crop' | 'rotate';
+
+const FRAME_HEIGHT = 320;
 
 export default function EditPhoto() {
   const { from: fromParam } = useLocalSearchParams<{ from?: string }>();
   const fromProfile = (Array.isArray(fromParam) ? fromParam[0] : fromParam) === 'profile';
   const { data: currentUser } = useCurrentUser();
-  const [pickedUri, setPickedUri] = useState<string>();
+  const [image, setImage] = useState<EditableImage>();
+  const [rotated, setRotated] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [rotating, setRotating] = useState(false);
+  const [cropping, setCropping] = useState(false);
   const [saveError, setSaveError] = useState<string>();
-  const photo = pickedUri
-    ? { source: { uri: pickedUri } }
-    : fromProfile
-      ? currentUser?.avatar ?? emptyPhoto
-      : emptyPhoto;
+  const cropper = useRef<PhotoCropperHandle>(null);
   const hasOriginalPhoto = fromProfile && currentUser?.avatar.source != null;
+  const showsPhoto = image != null || hasOriginalPhoto;
   const [caption, setCaption] = useState(fromProfile ? '' : 'A little pause at Cafe.');
   const [tool, setTool] = useState<Tool>('crop');
 
@@ -30,25 +34,45 @@ export default function EditPhoto() {
     setPicking(true);
     try {
       const picked = await pickImageFromLibrary();
-      if (picked) setPickedUri(picked.uri);
+      if (picked) {
+        setImage(picked);
+        setRotated(false);
+      }
     } finally {
       setPicking(false);
+    }
+  };
+
+  const rotate = async (degrees: number) => {
+    if (!image || rotating) return;
+    setRotating(true);
+    setSaveError(undefined);
+    try {
+      setImage(await rotateImage(image.uri, degrees));
+      setRotated(true);
+    } catch (error) {
+      console.warn(error);
+      setSaveError('Could not rotate this photo. Try again.');
+    } finally {
+      setRotating(false);
     }
   };
 
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
-    if (!pickedUri) {
+    if (!image) {
       router.back();
       return;
     }
     setSaving(true);
     setSaveError(undefined);
     try {
-      const { photoId, storagePath } = await uploadPhoto(pickedUri);
+      const crop = cropper.current?.getCrop() ?? null;
+      const finalUri = crop || rotated ? (await exportImage(image.uri, crop, PHOTO_COMPRESSION_QUALITY)).uri : image.uri;
+      const { photoId, storagePath } = await uploadPhoto(finalUri);
       if (fromProfile) await updateProfile({ avatarPath: storagePath });
-      else addPendingPhoto(photoId, pickedUri);
+      else addPendingPhoto(photoId, finalUri);
       router.back();
     } catch (error) {
       console.warn(error);
@@ -58,8 +82,14 @@ export default function EditPhoto() {
     }
   };
 
+  const toolHint = !image
+    ? 'Add a photo to crop or rotate it. The original photo stays in your library.'
+    : tool === 'crop'
+      ? 'Pinch to zoom and drag inside the frame to reframe. The original photo stays in your library.'
+      : 'Rotate turns the photo in place. Save to keep this version with the crumb.';
+
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} scrollEnabled={!cropping}>
       <PageHeader
         back={{ label: fromProfile ? 'Profile' : 'Add a Crumb' }}
         title={{ title: 'Edit this photo.', fontSize: 44, lineHeight: 49.28 }}
@@ -68,30 +98,66 @@ export default function EditPhoto() {
       />
 
       <View style={styles.content}>
-        {pickedUri || hasOriginalPhoto ? (
-          <Photo photo={photo} style={styles.hero} />
+        {image ? (
+          <PhotoCropper
+            // Remount on a new or rotated image so zoom and position start fresh.
+            key={image.uri}
+            ref={cropper}
+            image={image}
+            enabled={tool === 'crop'}
+            height={FRAME_HEIGHT}
+            square={fromProfile}
+            onGestureActiveChange={setCropping}
+          />
+        ) : hasOriginalPhoto && currentUser ? (
+          <Photo photo={currentUser.avatar} style={styles.hero} />
         ) : (
-          <Card style={styles.placeholder}>
-            <Caption align="center">No photo selected</Caption>
-          </Card>
+          <Pressable
+            onPress={picking ? undefined : replacePhoto}
+            accessibilityRole="button"
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Card style={styles.placeholder}>
+              <Caption align="center">{picking ? 'Opening library…' : 'No photo selected.\nTap to choose a photo.'}</Caption>
+            </Card>
+          </Pressable>
         )}
 
+        {/* Only usable once a photo is showing; with no photo, the empty box above is the way to pick one. */}
         <Pill
           label={picking ? 'Opening library…' : 'Replace photo'}
           icon={require('@assets/icons/camera.svg')}
           tintIcons
-          onPress={picking ? undefined : replacePhoto}
+          tone={showsPhoto ? 'default' : 'muted'}
+          onPress={showsPhoto && !picking ? replacePhoto : undefined}
         />
 
         <View style={styles.tools}>
-          <Pill label="Crop" tone={tool === 'crop' ? 'selected' : 'default'} onPress={() => setTool('crop')} />
-          <Pill label="Rotate" tone={tool === 'rotate' ? 'selected' : 'default'} onPress={() => setTool('rotate')} />
+          <Pill
+            label="Crop"
+            tone={image && tool === 'crop' ? 'selected' : image ? 'default' : 'muted'}
+            onPress={image ? () => setTool('crop') : undefined}
+          />
+          <Pill
+            label="Rotate"
+            tone={image && tool === 'rotate' ? 'selected' : image ? 'default' : 'muted'}
+            onPress={image ? () => setTool('rotate') : undefined}
+          />
         </View>
-        <Caption>
-          {tool === 'crop'
-            ? 'Drag inside the frame to reframe. The original photo stays in your library.'
-            : 'Rotate turns the photo in place. Save to keep this version with the crumb.'}
-        </Caption>
+        {image && tool === 'rotate' ? (
+          <View style={styles.tools}>
+            <Pill
+              label={rotating ? 'Rotating…' : 'Rotate left'}
+              size="chip"
+              onPress={rotating ? undefined : () => rotate(-90)}
+            />
+            <Pill
+              label={rotating ? 'Rotating…' : 'Rotate right'}
+              size="chip"
+              onPress={rotating ? undefined : () => rotate(90)}
+            />
+          </View>
+        ) : null}
+        <Caption>{toolHint}</Caption>
 
         {!fromProfile && (
           <>
@@ -109,7 +175,11 @@ export default function EditPhoto() {
 
         <View style={styles.actions}>
           <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
-          <Button label={saving ? 'Saving…' : fromProfile ? 'Save photo' : 'Save to day'} fill onPress={saving ? undefined : save} />
+          <Button
+            label={saving ? 'Saving…' : fromProfile ? 'Save photo' : 'Save to day'}
+            fill
+            onPress={saving || rotating ? undefined : save}
+          />
         </View>
         {saveError ? <Caption>{saveError}</Caption> : null}
       </View>
@@ -125,12 +195,15 @@ const styles = StyleSheet.create({
     gap: 22,
   },
   hero: {
-    height: 320,
+    height: FRAME_HEIGHT,
   },
   placeholder: {
-    height: 320,
+    height: FRAME_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  pressed: {
+    opacity: 0.7,
   },
   tools: {
     flexDirection: 'row',

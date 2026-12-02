@@ -5,6 +5,7 @@ import { router, Stack, type Href, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConnectionsProvider } from '@/connections';
@@ -25,12 +26,14 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <SessionProvider>
-      <ConnectionsProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
-      </ConnectionsProvider>
-    </SessionProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SessionProvider>
+        <ConnectionsProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </ConnectionsProvider>
+      </SessionProvider>
+    </GestureHandlerRootView>
   );
 }
 
