@@ -23,7 +23,7 @@ const copy: Record<Visibility, { title: string; body: string }> = {
   },
   friends: {
     title: 'Friends can find you',
-    body: 'Only people you follow back will see your profile in search. Everyone else sees a limited card.',
+    body: 'Only your friends will see your profile in search. Everyone else sees a limited card.',
   },
   nobody: {
     title: 'You’re hidden from search',

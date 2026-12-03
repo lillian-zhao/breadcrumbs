@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { toDayParam } from '@/components/calendar';
+import { confirmUnfriend } from '@/connections';
 import { ProfileCalendar } from '@/components/ProfileCalendar';
 import {
   ActionCard,
@@ -20,26 +21,28 @@ import {
 import type { FriendshipState } from '@/api';
 import {
   acceptFriend,
-  getSharedPlaces,
+  cancelFriendRequest,
   requestFriend,
+  savedLocationRouteKey,
   unfriend,
   useFriendProfile,
+  useFriendSavedPlaces,
   useSharedDaysByMonth,
 } from '@/data';
 import { colors, fonts } from '@/theme';
 
-/** The follow pill for each relationship; null hides it. */
-function followAction(status: FriendshipState | undefined, friendId: string) {
+/** The friend action for each relationship; null hides it. */
+function friendAction(status: FriendshipState | undefined, friendId: string) {
   if (!status) return null;
   switch (status.kind) {
     case 'accepted':
-      return { label: 'Following', selected: true, run: () => unfriend(friendId) };
+      return { label: 'Friends', selected: true, run: () => unfriend(friendId) };
     case 'pending':
       return status.direction === 'incoming'
         ? { label: 'Accept', selected: false, run: () => acceptFriend(friendId) }
-        : { label: 'Requested', selected: true, run: undefined };
+        : { label: 'Requested', selected: true, run: () => cancelFriendRequest(friendId) };
     case 'none':
-      return { label: 'Follow', selected: false, run: () => requestFriend(friendId) };
+      return { label: 'Friend', selected: false, run: () => requestFriend(friendId) };
     default:
       return null;
   }
@@ -49,6 +52,7 @@ export default function FriendProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const friendId = (Array.isArray(id) ? id[0] : id) ?? '';
   const { data, loading, reload } = useFriendProfile(friendId);
+  const { data: friendPlaces = [] } = useFriendSavedPlaces(friendId, data?.status.kind === 'accepted');
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -60,8 +64,8 @@ export default function FriendProfile() {
   const friend = data?.friend;
   const status = data?.status;
   const isFriend = status?.kind === 'accepted';
-  const follow = followAction(status, friendId);
-  const runFollow = follow?.run;
+  const action = friendAction(status, friendId);
+  const runAction = action?.run;
 
   if (!friend) {
     return (
@@ -72,7 +76,7 @@ export default function FriendProfile() {
     );
   }
 
-  const places = getSharedPlaces(friend.id);
+  const places = friendPlaces;
   const daysShared = Object.values(sharedDays.data ?? {}).reduce((total, days) => total + (days?.length ?? 0), 0);
   const stats = [
     { value: daysShared, label: 'days shared' },
@@ -93,22 +97,27 @@ export default function FriendProfile() {
       <View style={styles.profileHeader}>
         <Avatar photo={friend.avatar} size={116} />
         <Text style={styles.name}>{friend.name}</Text>
-        {follow && (
+        {action && (
           <Pill
-            label={follow.label}
-            icon={follow.selected ? require('@assets/icons/check.svg') : undefined}
+            label={action.label}
+            icon={action.selected ? require('@assets/icons/check.svg') : undefined}
             tintIcons
-            tone={follow.selected ? 'selected' : 'default'}
+            tone={action.selected ? 'selected' : 'default'}
+            loading={saving}
             onPress={
-              runFollow && !saving
-                ? () => {
-                    setSaving(true);
-                    runFollow()
-                      .catch(console.warn)
-                      .finally(() => {
-                        setSaving(false);
-                        reload();
-                      });
+              runAction && !saving
+              ? () => {
+                    const perform = () => {
+                      setSaving(true);
+                      runAction()
+                        .catch(console.warn)
+                        .finally(async () => {
+                          await reload();
+                          setSaving(false);
+                        });
+                    };
+                    if (status?.kind === 'accepted') confirmUnfriend(friend.name, perform);
+                    else perform();
                   }
                 : undefined
             }
@@ -130,7 +139,7 @@ export default function FriendProfile() {
       {!isFriend && (
         <Card style={styles.inset}>
           {!!friend.bio && <Text style={styles.bio}>{friend.bio}</Text>}
-          <Caption>Follow {friend.name} to see the crumbs they share with friends.</Caption>
+          <Caption>Become friends with {friend.name} to see the crumbs they share with friends.</Caption>
         </Card>
       )}
 
@@ -173,12 +182,16 @@ export default function FriendProfile() {
                 variant="stacked"
                 photo={place.photo}
                 title={place.name}
-                subtitle={place.category + ' • ' + place.price}
+                subtitle={place.category === 'Location' ? place.city ?? '' : place.category + ' • ' + place.price}
                 size={{ width: 110, height: 130, photoHeight: 80 }}
                 labelColor={colors.bark}
                 titleSize={13}
                 labelPadding={8}
-                onPress={() => router.push('/place/' + place.id as Href)}
+                onPress={() => router.push(
+                  place.category === 'Location'
+                    ? `/saved-location/${savedLocationRouteKey(place.name, place.city ?? '')}?friend=${friend.id}` as Href
+                    : `/place/${place.id}` as Href,
+                )}
               />
             ))}
           </View>

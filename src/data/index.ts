@@ -52,8 +52,7 @@ export const currentUser: User = {
     crop: { width: '136.84%', height: '182.46%', left: '-18.66%', top: '-44.93%' },
   },
   daysLogged: 123,
-  followers: 3,
-  following: 3,
+  friendCount: 3,
 };
 
 export const friends: Friend[] = [
@@ -123,8 +122,7 @@ export function getPerson(id: string) {
   return people.find((candidate) => candidate.id === id);
 }
 
-export const followerIds = ['annie', 'alicia', 'maggie'];
-export const initialFollowingIds = ['annie', 'alicia', 'maggie'];
+export const initialFriendIds = ['annie', 'alicia', 'maggie'];
 
 export const friendsOfFriends: FriendOfFriend[] = [
   { id: 'tongtong', via: ['annie'] },
@@ -132,10 +130,10 @@ export const friendsOfFriends: FriendOfFriend[] = [
   { id: 'priya', via: ['maggie'] },
 ];
 
-export function matchesPersonQuery(person: Pick<Friend, 'name' | 'handle' | 'bio'>, query: string) {
+export function matchesPersonQuery(person: Pick<Friend, 'name' | 'handle'> & Partial<Pick<Friend, 'bio'>>, query: string) {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  return [person.name, person.handle, person.bio].some((value) => value.toLowerCase().includes(needle));
+  return [person.name, person.handle, person.bio ?? ''].some((value) => value.toLowerCase().includes(needle));
 }
 
 export function mutualLabel(via: string[]) {

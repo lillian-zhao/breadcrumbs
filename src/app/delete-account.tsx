@@ -51,7 +51,7 @@ export default function DeleteAccount() {
           actionLabel="Removed"
         />
         <ListRow title="Photos & saved places" subtitle="Spots, photos and crumbs" actionLabel="Removed" />
-        <ListRow title="Friends & follows" subtitle="Your people list on this account" actionLabel="Removed" />
+        <ListRow title="Friends" subtitle="Your friends list on this account" actionLabel="Removed" />
 
         <StatusMessage
           icon={require('@assets/icons/info.svg')}

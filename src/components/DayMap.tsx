@@ -50,13 +50,30 @@ const DEFAULT_CENTER = { latitude: 40.4406, longitude: -79.9959 };
 
 /** Real map (Apple Maps on iOS, Google Maps on Android) with crumb markers. */
 export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDate, toDate }: Props) {
-  const { data: myCrumbs = [] } = useMyCrumbs();
+  const isIOSBefore18 = Platform.OS === 'ios' && Number(Platform.Version) < 18;
+  const { data: myCrumbs = [] } = useMyCrumbs(!crumbs);
   const { data: friendsCrumbs = EMPTY_FRIEND_CRUMBS } = useFriendsMapCrumbs(
     variant === 'friend' ? friendId : undefined,
     variant === 'friends' || variant === 'all' || variant === 'friend',
   );
   const [friendPinImages, setFriendPinImages] = useState<Record<number, ImageRef>>({});
   const [legendExpanded, setLegendExpanded] = useState(true);
+  const [compatibleMaps, setCompatibleMaps] = useState<typeof import('react-native-maps')>();
+
+  useEffect(() => {
+    if (!isIOSBefore18) return;
+    let active = true;
+    void import('react-native-maps')
+      .then((mapsModule) => {
+        if (active) setCompatibleMaps(mapsModule);
+      })
+      .catch(() => {
+        // Keep the app on expo-maps until a development build includes this native module.
+      });
+    return () => {
+      active = false;
+    };
+  }, [isIOSBefore18]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -120,6 +137,39 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
     const pin = pins.find((item) => item.id === id);
     if (pin) onSelectPin?.(pin.crumbId, pin.friendId);
   };
+
+  // expo-maps only dispatches Apple marker taps on iOS 18+. Keep iOS 17 pins
+  // interactive with react-native-maps, whose Marker exposes a tap callback.
+  if (isIOSBefore18 && compatibleMaps) {
+    // Native modules are linked into a development build, not added by a JS
+    // update. Load this fallback only on iOS 17, and keep the existing map
+    // usable if the currently installed binary does not include it yet.
+    const CompatibleMap = compatibleMaps.default;
+    const CompatibleMarker = compatibleMaps.Marker;
+    const latitudeDelta = 0.08;
+    const longitudeDelta = latitudeDelta / Math.max(Math.cos((center.latitude * Math.PI) / 180), 0.2);
+    return (
+      <View style={styles.container}>
+        <CompatibleMap
+          style={StyleSheet.absoluteFill}
+          initialRegion={{ ...center, latitudeDelta, longitudeDelta }}
+        >
+          {pins.map((pin) => (
+            <CompatibleMarker
+              key={pin.id}
+              identifier={pin.id}
+              coordinate={{ latitude: pin.latitude, longitude: pin.longitude }}
+              title={pin.title}
+              description={pin.snippet}
+              pinColor={pin.friendId ? FRIEND_PIN_STYLES[pin.colorIndex ?? 0].color : undefined}
+              onPress={() => selectPin(pin.id)}
+            />
+          ))}
+        </CompatibleMap>
+        {variant !== 'mine' && <FriendsLegend entries={legendEntries} expanded={legendExpanded} onToggle={() => setLegendExpanded((expanded) => !expanded)} />}
+      </View>
+    );
+  }
 
   if (Platform.OS === 'ios') {
     return (
@@ -217,6 +267,8 @@ const styles = StyleSheet.create({
   },
   legend: {
     position: 'absolute',
+    zIndex: 10,
+    elevation: 10,
     top: 12,
     left: 12,
     maxWidth: 190,
@@ -227,7 +279,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cream,
     boxShadow: '0px 2px 7px rgba(59, 42, 26, 0.22)',
   },
-  legendHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 26 },
+  legendHeader: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 26 },
   legendTitle: { color: colors.ink, fontFamily: fonts.bodySemiBold, fontSize: 13 },
   legendChevron: { color: colors.bark, fontSize: 18, lineHeight: 20 },
   legendList: { maxHeight: 160, marginTop: 4 },

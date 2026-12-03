@@ -1,14 +1,13 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useConnections } from '@/connections';
+import { confirmUnfriend, useConnections } from '@/connections';
 import {
   Button,
   Caption,
   PageHeader,
   PersonRow,
-  Pill,
   Screen,
   SearchField,
   SectionHeading,
@@ -16,59 +15,51 @@ import {
 } from '@/components/ui';
 import {
   currentUser,
-  followerIds,
-  friends,
   friendsOfFriends,
   getPerson,
   matchesPersonQuery,
   mutualLabel,
+  useFriends,
   usePeopleSearch,
 } from '@/data';
 
-type PeopleTab = 'followers' | 'following';
-
-function asTab(value: string | string[] | undefined): PeopleTab {
-  const tab = Array.isArray(value) ? value[0] : value;
-  return tab === 'following' ? 'following' : 'followers';
-}
-
 export default function People() {
-  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<PeopleTab>(() => asTab(tabParam));
   const [query, setQuery] = useState('');
-  const { isFollowing, isRequested, toggleFollow, followingIds, incoming, accept } = useConnections();
-
-  const followers = useMemo(
-    () => followerIds.map(getPerson).filter((person) => person && matchesPersonQuery(person, query)),
-    [query],
-  );
-  const following = useMemo(
-    () => [...followingIds].map(getPerson).filter((person) => person && matchesPersonQuery(person, query)),
-    [followingIds, query],
-  );
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const { isFriend, isRequested, requestFriend, cancelFriendRequest, unfriend, friendIds, incoming, accept } = useConnections();
+  const { data: friends = [] } = useFriends();
   const searching = query.trim().length > 0;
   const { data: searchResults = [] } = usePeopleSearch(query);
   const familiarFaces = useMemo(
     () =>
       friends.filter(
         (person) =>
-          !isFollowing(person.id) &&
+          !isFriend(person.id) &&
           !friendsOfFriends.some((suggestion) => suggestion.id === person.id) &&
           matchesPersonQuery(person, query),
       ),
-    [isFollowing, query],
+    [friends, isFriend, query],
   );
   const suggestedFriends = useMemo(
     () =>
       friendsOfFriends.filter((suggestion) => {
         const person = getPerson(suggestion.id);
-        return person && !isFollowing(person.id) && matchesPersonQuery(person, query);
+        return person && !isFriend(person.id) && matchesPersonQuery(person, query);
       }),
-    [isFollowing, query],
+    [isFriend, query],
   );
-
-  const list = tab === 'followers' ? followers : following;
-  const listLabel = tab === 'followers' ? 'followers' : 'following';
+  const visibleFriends = useMemo(() => friends.filter((person) => matchesPersonQuery(person, query)), [friends, query]);
+  const runAction = async (id: string, action: () => Promise<void>) => {
+    if (savingId) return;
+    setSavingId(id);
+    try {
+      await action();
+    } catch (error) {
+      console.warn(error);
+    } finally {
+      setSavingId(null);
+    }
+  };
 
   return (
     <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} contentWidth={402}>
@@ -80,19 +71,6 @@ export default function People() {
       />
 
       <View style={styles.content}>
-        <View style={styles.tabs}>
-          <Pill
-            label={`Followers · ${followerIds.length}`}
-            tone={tab === 'followers' ? 'selected' : 'default'}
-            onPress={() => setTab('followers')}
-          />
-          <Pill
-            label={`Following · ${followingIds.size}`}
-            tone={tab === 'following' ? 'selected' : 'default'}
-            onPress={() => setTab('following')}
-          />
-        </View>
-
         <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
 
         {incoming.length > 0 && (
@@ -105,7 +83,8 @@ export default function People() {
                 subtitle={`${request.handle} · Requested to connect`}
                 photo={request.avatar}
                 actionLabel="Accept"
-                onAction={() => { void accept(request.id); }}
+                actionLoading={savingId === request.id}
+                onAction={() => { void runAction(request.id, () => accept(request.id)); }}
                 onPress={() => router.push(`/friend/${request.id}` as Href)}
               />
             ))}
@@ -123,16 +102,16 @@ export default function People() {
                   key={person.id}
                   name={person.name}
                   subtitle={
-                    isFollowing(person.id)
-                      ? `${person.handle} · Following`
-                      : followerIds.includes(person.id)
-                        ? `${person.handle} · Follows you`
-                        : person.handle
+                    isFriend(person.id) ? `${person.handle} · Friends` : person.handle
                   }
                   photo={person.avatar}
-                  actionLabel={isFollowing(person.id) ? 'Following' : isRequested(person.id) ? 'Requested' : 'Follow'}
-                  actionSelected={isFollowing(person.id) || isRequested(person.id)}
-                  onAction={isRequested(person.id) ? undefined : () => toggleFollow(person.id)}
+                  actionLabel={isFriend(person.id) ? 'Friends' : isRequested(person.id) ? 'Requested' : 'Friend'}
+                  actionSelected={isFriend(person.id) || isRequested(person.id)}
+                  actionLoading={savingId === person.id}
+                  onAction={() => {
+                    if (isFriend(person.id)) confirmUnfriend(person.name, () => { void runAction(person.id, () => unfriend(person.id)); });
+                    else void runAction(person.id, () => isRequested(person.id) ? cancelFriendRequest(person.id) : requestFriend(person.id));
+                  }}
                   onPress={() => router.push(`/friend/${person.id}` as Href)}
                 />
               ))
@@ -140,41 +119,27 @@ export default function People() {
           </>
         ) : (
           <>
-            <SectionHeading label={listLabel} fontSize={19} ruleOpacity={0.6} />
-            {list.map(
-              (person) =>
-                person && (
-                  <PersonRow
-                    key={person.id}
-                    name={person.name}
-                    subtitle={
-                      tab === 'followers' ? `${person.handle} · Follows you` : `${person.handle} · Following`
-                    }
-                    photo={person.avatar}
-                    actionLabel={isFollowing(person.id) ? 'Following' : isRequested(person.id) ? 'Requested' : 'Follow'}
-                    actionSelected={isFollowing(person.id) || isRequested(person.id)}
-                    onAction={isRequested(person.id) ? undefined : () => toggleFollow(person.id)}
-                    onPress={() => router.push(`/friend/${person.id}` as Href)}
-                  />
-                ),
-            )}
-            <Caption>
-              You’re following {followingIds.size} {followingIds.size === 1 ? 'person' : 'people'}. Switch to
-              Following to manage that list. Open any person to view their shared profile.
-            </Caption>
+            <SectionHeading label={`friends · ${friendIds.size}`} fontSize={19} ruleOpacity={0.6} />
+            {visibleFriends.map((person) => (
+              <PersonRow key={person.id} name={person.name} subtitle={person.handle + ' · Friends'} photo={person.avatar}
+                actionLabel="Friends" actionSelected
+                onAction={() => confirmUnfriend(person.name, () => { void runAction(person.id, () => unfriend(person.id)); })}
+                actionLoading={savingId === person.id}
+                onPress={() => router.push(`/friend/${person.id}` as Href)} />
+            ))}
           </>
         )}
 
         <StatusMessage
           icon={require('@assets/icons/info.svg')}
           title="A small circle, good discoveries"
-          body="Following doesn’t unlock private crumbs. Everyone chooses what they share."
+          body="Being friends doesn’t unlock private crumbs. Everyone chooses what they share."
         />
 
         {!searching && suggestedFriends.length > 0 && (
           <>
             <SectionHeading label="friends of friends" fontSize={19} ruleOpacity={0.6} />
-            <Caption>People in your circle’s circle. Follow to see the crumbs they choose to share.</Caption>
+            <Caption>People your friends know. Send a friend request to connect.</Caption>
             {suggestedFriends.map((suggestion) => {
               const person = getPerson(suggestion.id);
               if (!person) return null;
@@ -184,9 +149,13 @@ export default function People() {
                   name={person.name}
                   subtitle={`${person.handle} · ${mutualLabel(suggestion.via)}`}
                   photo={person.avatar}
-                  actionLabel={isFollowing(person.id) ? 'Following' : isRequested(person.id) ? 'Requested' : 'Follow'}
-                  actionSelected={isFollowing(person.id) || isRequested(person.id)}
-                  onAction={isRequested(person.id) ? undefined : () => toggleFollow(person.id)}
+                  actionLabel={isFriend(person.id) ? 'Friends' : isRequested(person.id) ? 'Requested' : 'Friend'}
+                  actionSelected={isFriend(person.id) || isRequested(person.id)}
+                  actionLoading={savingId === person.id}
+                  onAction={() => {
+                    if (isFriend(person.id)) confirmUnfriend(person.name, () => { void runAction(person.id, () => unfriend(person.id)); });
+                    else void runAction(person.id, () => isRequested(person.id) ? cancelFriendRequest(person.id) : requestFriend(person.id));
+                  }}
                   onPress={() => router.push(`/friend/${person.id}` as Href)}
                 />
               );
@@ -203,9 +172,13 @@ export default function People() {
                 name={person.name}
                 subtitle={person.handle}
                 photo={person.avatar}
-                actionLabel={isFollowing(person.id) ? 'Following' : isRequested(person.id) ? 'Requested' : 'Follow'}
-                actionSelected={isFollowing(person.id) || isRequested(person.id)}
-                onAction={isRequested(person.id) ? undefined : () => toggleFollow(person.id)}
+                actionLabel={isFriend(person.id) ? 'Friends' : isRequested(person.id) ? 'Requested' : 'Friend'}
+                actionSelected={isFriend(person.id) || isRequested(person.id)}
+                actionLoading={savingId === person.id}
+                onAction={() => {
+                  if (isFriend(person.id)) confirmUnfriend(person.name, () => { void runAction(person.id, () => unfriend(person.id)); });
+                  else void runAction(person.id, () => isRequested(person.id) ? cancelFriendRequest(person.id) : requestFriend(person.id));
+                }}
                 onPress={() => router.push(`/friend/${person.id}` as Href)}
               />
             ))}
@@ -224,9 +197,5 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: 22,
-  },
-  tabs: {
-    flexDirection: 'row',
-    gap: 8,
   },
 });

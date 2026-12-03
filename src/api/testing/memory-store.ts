@@ -88,6 +88,7 @@ export class MemoryStore implements DataStore {
   savedPlace(id: string, data: Partial<SavedPlaceData> & { userId: string }): this {
     this.savedPlaces.set(id, {
       name: data.name ?? id,
+      city: data.city,
       category: data.category ?? 'Other',
       price: data.price ?? '$',
       photoPath: data.photoPath ?? null,

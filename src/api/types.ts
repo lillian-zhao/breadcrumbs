@@ -107,6 +107,7 @@ export interface SavedPlace {
   id: string;
   userId: UserId;
   name: string;
+  city?: string;
   category: string;
   price: string;
   photoPath: string | null;

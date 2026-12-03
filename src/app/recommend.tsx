@@ -87,8 +87,8 @@ export default function FriendRecommendations() {
 
         <StatusMessage
           icon={require('@assets/icons/info.svg')}
-          title="From people you follow"
-          body="These are spots friends chose to share. Opening a place never follows them into a private day."
+          title="From your friends"
+          body="These are spots friends chose to share. Opening a place never reveals their private days."
         />
 
         <SectionHeading label="recommended" fontSize={19} ruleOpacity={0.6} />

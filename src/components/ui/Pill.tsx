@@ -1,5 +1,5 @@
 import { Image, type ImageSource } from 'expo-image';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, fonts, radii, shadows } from '@/theme';
 
@@ -17,6 +17,7 @@ type Props = {
   raised?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  loading?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -52,6 +53,7 @@ export function Pill({
   raised = false,
   onPress,
   accessibilityLabel,
+  loading = false,
   style,
 }: Props) {
   const toneStyle = toneStyles[tone];
@@ -61,8 +63,12 @@ export function Pill({
 
   const content = (
     <>
-      {icon && <Image source={icon} tintColor={tintColor} style={{ width: sizeStyle.iconSize, height: sizeStyle.iconSize }} />}
-      <Text style={[styles.label, { fontSize: sizeStyle.fontSize, color: toneStyle.text }]}>{label}</Text>
+      {loading ? (
+        <ActivityIndicator size="small" color={toneStyle.text} />
+      ) : icon ? (
+        <Image source={icon} tintColor={tintColor} style={{ width: sizeStyle.iconSize, height: sizeStyle.iconSize }} />
+      ) : null}
+      {!loading && <Text style={[styles.label, { fontSize: sizeStyle.fontSize, color: toneStyle.text }]}>{label}</Text>}
       {trailingIcon && (
         <Image
           source={trailingIcon}
@@ -80,10 +86,11 @@ export function Pill({
   return (
     <Pressable
       onPress={onPress}
+      disabled={loading}
       style={containerStyle}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ selected: tone === 'selected' }}
+      accessibilityState={{ selected: tone === 'selected', busy: loading, disabled: loading }}
     >
       {content}
     </Pressable>

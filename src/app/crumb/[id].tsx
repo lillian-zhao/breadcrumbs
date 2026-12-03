@@ -1,13 +1,15 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoggedDay } from '@/components/calendar';
 import { CrumbMemory } from '@/components/CrumbMemory';
+import { CrumbVisibilityControl } from '@/components/CrumbVisibilityControl';
 import {
   Avatar,
   Button,
   Caption,
   Card,
+  IconButton,
   ListRow,
   PageHeader,
   Photo,
@@ -15,7 +17,7 @@ import {
   Screen,
   SectionHeading,
 } from '@/components/ui';
-import { useCrumbDetails, useSharedCrumbDetails } from '@/data';
+import { toggleLocationBookmark, useCrumbDetails, useSavedPlaces, useSharedCrumbDetails } from '@/data';
 import { colors, fonts } from '@/theme';
 
 export default function FriendCrumbDetail() {
@@ -23,16 +25,30 @@ export default function FriendCrumbDetail() {
   const crumbId = Array.isArray(id) ? id[0] : id;
   const friendId = Array.isArray(friendParam) ? friendParam[0] : friendParam;
   const { data: details, loading, error } = useSharedCrumbDetails(friendId ?? '', crumbId ?? '');
-  const { data: ownDetails, loading: ownLoading, error: ownError } = useCrumbDetails(friendId ? '' : crumbId ?? '');
+  const { data: ownDetails, loading: ownLoading, error: ownError, reload: reloadOwnDetails } = useCrumbDetails(friendId ? '' : crumbId ?? '');
+  const { data: savedPlaces = [], reload: reloadSavedPlaces } = useSavedPlaces();
 
   if (!friendId && ownDetails) {
     const { crumb, date, stops } = ownDetails;
     const time = crumb.visitedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const isBookmarked = savedPlaces.some((place) => place.category === 'Location' && place.name === crumb.placeName && place.city === crumb.city);
     return (
       <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
         <PageHeader
           back={{ label: 'Today’s crumbs' }}
           title={{ title: crumb.placeName, fontSize: 44, lineHeight: 49.28 }}
+          titleAction={(
+            <View style={styles.headerActions}>
+              <CrumbVisibilityControl crumbId={crumb.id} audience={crumb.audience} onUpdated={reloadOwnDetails} compact />
+            <IconButton
+              icon={isBookmarked ? require('@assets/icons/bookmark-filled.svg') : require('@assets/icons/bookmark.svg')}
+              variant="bare"
+              selected={isBookmarked}
+              accessibilityLabel={isBookmarked ? `Remove bookmark for ${crumb.placeName}` : `Bookmark ${crumb.placeName}`}
+              onPress={() => void toggleLocationBookmark({ name: crumb.placeName, city: crumb.city, photoPath: null }).then(reloadSavedPlaces)}
+            />
+            </View>
+          )}
           subtitle={formatLoggedDay(date)}
           style={styles.header}
         />
@@ -97,19 +113,20 @@ export default function FriendCrumbDetail() {
 
       <View style={styles.content}>
         <View style={styles.author}>
-          <Avatar photo={friend.avatar} size={52} />
-          <View style={styles.authorText}>
-            <Text style={styles.authorName}>{friend.name}</Text>
-            <Caption>
-              {friend.handle} · {crumb.city}
-            </Caption>
-          </View>
-          <Pill
-            label="Share"
-            icon={require('@assets/icons/share-ink.svg')}
-            tintIcons
-            onPress={() => router.push(`/share?friend=${friend.id}` as Href)}
-          />
+          <Pressable
+            style={styles.authorProfile}
+            onPress={() => router.push(`/friend/${friend.id}` as Href)}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${friend.name}’s profile`}
+          >
+            <Avatar photo={friend.avatar} size={52} />
+            <View style={styles.authorText}>
+              <Text style={styles.authorName}>{friend.name}</Text>
+              <Caption>
+                {friend.handle} · {crumb.city}
+              </Caption>
+            </View>
+          </Pressable>
         </View>
 
         {crumb.photo.source ? <Photo photo={crumb.photo} style={styles.hero} /> : <Caption>No picture.</Caption>}
@@ -151,10 +168,23 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: 24,
   },
+  headerActions: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   content: {
     gap: 22,
   },
   author: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  authorProfile: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

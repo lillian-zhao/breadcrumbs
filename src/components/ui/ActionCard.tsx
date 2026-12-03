@@ -12,7 +12,7 @@ type Props = {
   href?: Href;
 };
 
-/** The colored shortcut cards on Profile (“My Crumbs”, “Log a Day”). */
+/** The colored shortcut cards on Profile (“Save Locations”, “Log a Day”). */
 export function ActionCard({ icon, title, subtitle, color, href }: Props) {
   return (
     <Pressable

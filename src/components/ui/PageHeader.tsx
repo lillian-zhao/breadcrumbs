@@ -13,14 +13,16 @@ type Props = {
   gap?: number;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
+  titleAction?: ReactNode;
 };
 
 /** Back control, title with crumbs and a supporting line — the header used by every detail screen. */
-export function PageHeader({ back, title, subtitle, gap = 20, style, children }: Props) {
+export function PageHeader({ back, title, subtitle, gap = 20, style, children, titleAction }: Props) {
   return (
     <View style={[{ gap }, style]}>
       <BackButton {...back} />
       <TitleRow {...title} />
+      {titleAction && <View style={styles.titleAction}>{titleAction}</View>}
       {subtitle !== undefined && <Text style={styles.subtitle}>{subtitle}</Text>}
       {children}
     </View>
@@ -28,6 +30,11 @@ export function PageHeader({ back, title, subtitle, gap = 20, style, children }:
 }
 
 const styles = StyleSheet.create({
+  titleAction: {
+    alignItems: 'flex-start',
+    alignSelf: 'stretch',
+    marginTop: -8,
+  },
   subtitle: {
     fontFamily: fonts.body,
     fontSize: 13,

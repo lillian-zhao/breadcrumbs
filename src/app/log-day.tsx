@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatLoggedDay, isSameDay, parseDayParam, toDayParam } from '@/components/calendar';
-import { Button, Caption, Card, ListRow, PageHeader, Photo, Pill, Screen, SectionHeading } from '@/components/ui';
-import { setCrumbAudience, useCurrentUser, useDayLog } from '@/data';
+import { CrumbVisibilityControl } from '@/components/CrumbVisibilityControl';
+import { Button, Caption, Card, ListRow, PageHeader, Photo, Screen, SectionHeading } from '@/components/ui';
+import { useCurrentUser, useDayLog } from '@/data';
 import type { Stop } from '@/data';
 import { colors, fonts } from '@/theme';
 
@@ -19,27 +19,10 @@ export default function LogDay() {
   const date = parseDayParam(dateParam) ?? new Date();
   const { data: currentUser } = useCurrentUser();
   const { data: dayLog, loading, reload } = useDayLog(date);
-  const [updatingId, setUpdatingId] = useState<string>();
-  const [audienceError, setAudienceError] = useState<string>();
   const stops = dayLog?.stops ?? [];
   const dayLabel = formatLoggedDay(date);
   const title = isSameDay(date, new Date()) ? 'Today’s crumbs' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   const addCrumb = () => router.push(('/add-crumb?date=' + toDayParam(date)) as Href);
-  const toggleAudience = async (stop: Stop) => {
-    if (!stop.audience || updatingId) return;
-    setUpdatingId(stop.id);
-    setAudienceError(undefined);
-    try {
-      await setCrumbAudience(stop.id, stop.audience === 'friends' ? 'private' : 'friends');
-      reload();
-    } catch (error) {
-      console.warn(error);
-      setAudienceError('Could not update this crumb’s visibility. Try again.');
-    } finally {
-      setUpdatingId(undefined);
-    }
-  };
-
   return (
     <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
@@ -58,13 +41,6 @@ export default function LogDay() {
           subtitle={loading ? 'Loading crumbs…' : `${stops.length} crumb${stops.length === 1 ? '' : 's'}`}
         />
 
-        {dayLog?.note ? (
-          <Card>
-            <Caption>Note for this day</Caption>
-            <Text style={styles.note}>{dayLog.note}</Text>
-          </Card>
-        ) : null}
-
         <SectionHeading label="crumbs" fontSize={19} ruleOpacity={0.6} />
         {stops.length === 0 ? (
           <Card>
@@ -82,32 +58,19 @@ export default function LogDay() {
                   <Text style={styles.timelineTime}>{stop.time}</Text>
                   <Card style={styles.timelineCard}>
                     {stop.photo ? <Photo photo={stop.photo} style={styles.photo} /> : null}
-                    <Pill
-                      label={stop.audience === 'friends' ? 'Shared with friends' : 'Private'}
-                      icon={stop.audience === 'friends' ? require('@assets/icons/users.svg') : require('@assets/icons/lock.svg')}
-                      tintIcons
-                      tone={stop.audience === 'friends' ? 'selected' : 'outline'}
-                    />
                     <ListRow
                       icon={require('@assets/icons/map-pin-row.svg')}
                       title={stop.name}
                       subtitle={stopDetail(stop)}
-                      onPress={() => router.push((`/crumb/${stop.id}`) as Href)}
+                      onPress={() => router.push((`/pin/${stop.id}`) as Href)}
                     />
-                    <Pill
-                      size="chip"
-                      label={updatingId === stop.id ? 'Saving…' : stop.audience === 'friends' ? 'Make private' : 'Share with friends'}
-                      onPress={updatingId ? undefined : () => void toggleAudience(stop)}
-                      accessibilityLabel={stop.audience === 'friends' ? 'Make this crumb private' : 'Share this crumb with friends'}
-                    />
+                    <CrumbVisibilityControl crumbId={stop.id} audience={stop.audience ?? 'private'} onUpdated={reload} compact />
                   </Card>
                 </View>
               </View>
             ))}
           </View>
         )}
-        {audienceError ? <Caption>{audienceError}</Caption> : null}
-
       </View>
     </Screen>
   );
@@ -116,7 +79,6 @@ export default function LogDay() {
 const styles = StyleSheet.create({
   header: { marginBottom: 24 },
   content: { gap: 20 },
-  note: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25, color: colors.ink },
   photo: { height: 180, marginBottom: 12 },
   timeline: { position: 'relative', gap: 20 },
   timelineLine: {

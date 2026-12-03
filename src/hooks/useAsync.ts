@@ -7,7 +7,7 @@ export type AsyncState<T> = {
   data: T | undefined;
   error: Error | undefined;
   loading: boolean;
-  reload: () => void;
+  reload: () => Promise<void>;
 };
 
 /**
@@ -61,7 +61,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: readonly (string | num
   );
 
   const reload = useCallback(() => {
-    void run();
+    return run();
   }, [run]);
 
   return { data, error, loading, reload };

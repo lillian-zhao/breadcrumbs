@@ -83,7 +83,7 @@ export default function BlockedUsers() {
         <StatusMessage
           icon={require('@assets/icons/info.svg')}
           title="You’re in control"
-          body="Blocked people can’t follow you, see your shared days, or show up in people search."
+          body="Blocked people can’t friend you, see your shared days, or show up in people search."
         />
 
         <Button label="Back to Settings" variant="secondary" onPress={() => router.back()} />

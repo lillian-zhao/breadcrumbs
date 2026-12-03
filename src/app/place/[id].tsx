@@ -78,7 +78,7 @@ export default function PlaceDetail() {
                 <Caption>{friends.map((friend) => friend.name).join(', ')}</Caption>
               </View>
             </View>
-            <Caption>Following doesn’t unlock private visits — only what they choose to share.</Caption>
+            <Caption>Being friends doesn’t unlock private visits — they choose what to share.</Caption>
           </Card>
         )}
 

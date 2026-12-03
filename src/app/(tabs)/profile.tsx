@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { toDayParam } from '@/components/calendar';
 import { ProfileCalendar } from '@/components/ProfileCalendar';
@@ -14,10 +14,13 @@ import {
   Screen,
   SectionHeading,
 } from '@/components/ui';
-import { emptyPhoto, useCurrentUser, useLoggedDays, useSavedPlaces } from '@/data';
+import { emptyPhoto, savedLocationRouteKey, useCurrentUser, useLoggedDays, useSavedPlaces } from '@/data';
 import { colors, fonts } from '@/theme';
 
 export default function Profile() {
+  const { width } = useWindowDimensions();
+  const heroWidth = Math.min(width, 354) - 20;
+  const ornamentsLeft = heroWidth - 106;
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -29,8 +32,7 @@ export default function Profile() {
 
   const stats = [
     { value: currentUser?.daysLogged ?? '–', label: 'days logged' },
-    { value: currentUser?.followers ?? '–', label: 'followers' },
-    { value: currentUser?.following ?? '–', label: 'following' },
+    { value: currentUser?.friendCount ?? '–', label: 'friends' },
   ];
 
   const shiftMonth = (delta: number) =>
@@ -41,7 +43,7 @@ export default function Profile() {
 
   return (
     <Screen topOffset={20} contentWidth={354}>
-      <HeroTitle title="Profile" height={96} ornamentsLeft={277} style={styles.inset}>
+      <HeroTitle title="Profile" height={96} ornamentsLeft={ornamentsLeft} style={styles.inset}>
         <IconButton
           icon={require('@assets/icons/settings-gear.svg')}
           iconSize={24}
@@ -63,11 +65,7 @@ export default function Profile() {
               style={styles.stat}
               accessibilityRole="button"
               onPress={
-                stat.label === 'followers'
-                  ? () => router.push('/people?tab=followers' as Href)
-                  : stat.label === 'following'
-                    ? () => router.push('/people?tab=following' as Href)
-                    : undefined
+                stat.label === 'friends' ? () => router.push('/people' as Href) : undefined
               }
             >
               <Text style={styles.statValue}>{stat.value}</Text>
@@ -80,7 +78,7 @@ export default function Profile() {
       <View style={styles.actionCards}>
         <ActionCard
           icon={require('@assets/icons/map-pin-card.svg')}
-          title="My Crumbs"
+          title="Save Locations"
           subtitle="All your saved spots"
           color={colors.bark}
           href="/saved-spots"
@@ -119,7 +117,11 @@ export default function Profile() {
             labelColor={colors.bark}
             titleSize={13}
             labelPadding={8}
-            onPress={() => router.push('/place/' + place.id as Href)}
+            onPress={() => router.push(
+              place.category === 'Location'
+                ? `/saved-location/${savedLocationRouteKey(place.name, place.city ?? '')}` as Href
+                : `/place/${place.id}` as Href,
+            )}
           />
         ))}
       </View>
@@ -133,7 +135,7 @@ const styles = StyleSheet.create({
   },
   settings: {
     position: 'absolute',
-    left: 218,
+    right: 0,
     top: 22,
   },
   profileHeader: {

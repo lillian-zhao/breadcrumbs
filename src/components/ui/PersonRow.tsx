@@ -12,18 +12,20 @@ type Props = {
   photo: PhotoData;
   actionLabel: string;
   actionSelected?: boolean;
+  actionLoading?: boolean;
   onAction?: () => void;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
-/** Avatar, name, supporting line and a follow pill — used on People / search lists. */
+/** Avatar, name, supporting line and a friendship action — used on People / search lists. */
 export function PersonRow({
   name,
   subtitle,
   photo,
   actionLabel,
   actionSelected = false,
+  actionLoading = false,
   onAction,
   onPress,
   style,
@@ -47,6 +49,7 @@ export function PersonRow({
         label={actionLabel}
         tone={actionSelected ? 'default' : 'selected'}
         onPress={onAction}
+        loading={actionLoading}
         accessibilityLabel={`${actionLabel} ${name}`}
       />
     </View>

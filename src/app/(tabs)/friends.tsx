@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { useConnections } from '@/connections';
+import { confirmUnfriend, useConnections } from '@/connections';
 import {
   Button,
   Divider,
@@ -24,10 +24,22 @@ function matchesFriend(friend: { name: string; handle: string }, query: string) 
 export default function Friends() {
   const { data: friends = [] } = useFriends();
   const [query, setQuery] = useState('');
+  const [savingId, setSavingId] = useState<string | null>(null);
   const { data: peopleResults = [] } = usePeopleSearch(query);
-  const { isFollowing, isRequested, toggleFollow, incoming, accept } = useConnections();
+  const { isFriend, isRequested, requestFriend, cancelFriendRequest, unfriend, incoming, accept } = useConnections();
 
   const searching = query.trim().length > 0;
+  const runAction = async (id: string, action: () => Promise<void>) => {
+    if (savingId) return;
+    setSavingId(id);
+    try {
+      await action();
+    } catch (error) {
+      console.warn(error);
+    } finally {
+      setSavingId(null);
+    }
+  };
 
   const visibleFriends = useMemo(
     () => friends.filter((friend) => matchesFriend(friend, query)),
@@ -37,9 +49,9 @@ export default function Friends() {
     () =>
       friendsOfFriends.filter((suggestion) => {
         const person = getPerson(suggestion.id);
-        return person && !isFollowing(person.id) && matchesFriend(person, query);
+        return person && !isFriend(person.id) && matchesFriend(person, query);
       }),
-    [isFollowing, query],
+    [isFriend, query],
   );
 
   return (
@@ -61,9 +73,13 @@ export default function Friends() {
                   name={person.name}
                   subtitle={person.handle}
                   photo={person.avatar}
-                  actionLabel={isFollowing(person.id) ? 'Following' : isRequested(person.id) ? 'Requested' : 'Follow'}
-                  actionSelected={isFollowing(person.id) || isRequested(person.id)}
-                  onAction={isRequested(person.id) ? undefined : () => toggleFollow(person.id)}
+                  actionLabel={isFriend(person.id) ? 'Friends' : isRequested(person.id) ? 'Requested' : 'Friend'}
+                  actionSelected={isFriend(person.id) || isRequested(person.id)}
+                  actionLoading={savingId === person.id}
+                  onAction={() => {
+                    if (isFriend(person.id)) confirmUnfriend(person.name, () => { void runAction(person.id, () => unfriend(person.id)); });
+                    else void runAction(person.id, () => isRequested(person.id) ? cancelFriendRequest(person.id) : requestFriend(person.id));
+                  }}
                   onPress={() => router.push('/friend/' + person.id as Href)}
                 />
               ))
@@ -81,7 +97,8 @@ export default function Friends() {
                     subtitle={`${request.handle} · Requested to connect`}
                     photo={request.avatar}
                     actionLabel="Accept"
-                    onAction={() => { void accept(request.id); }}
+                    actionLoading={savingId === request.id}
+                    onAction={() => { void runAction(request.id, () => accept(request.id)); }}
                     onPress={() => router.push('/friend/' + request.id as Href)}
                   />
                 ))}
@@ -96,9 +113,10 @@ export default function Friends() {
                     name={friend.name}
                     subtitle={`${friend.handle} · ${friend.places} places`}
                     photo={friend.avatar}
-                    actionLabel="Following"
+                    actionLabel="Friends"
                     actionSelected
-                    onAction={() => toggleFollow(friend.id)}
+                    onAction={() => confirmUnfriend(friend.name, () => { void runAction(friend.id, () => unfriend(friend.id)); })}
+                    actionLoading={savingId === friend.id}
                     onPress={() => router.push('/friend/' + friend.id as Href)}
                   />
                 ))}
@@ -136,9 +154,13 @@ export default function Friends() {
                       name={person.name}
                       subtitle={mutualLabel(suggestion.via)}
                       photo={person.avatar}
-                      actionLabel={isFollowing(person.id) ? 'Following' : isRequested(person.id) ? 'Requested' : 'Follow'}
-                      actionSelected={isFollowing(person.id) || isRequested(person.id)}
-                      onAction={isRequested(person.id) ? undefined : () => toggleFollow(person.id)}
+                      actionLabel={isFriend(person.id) ? 'Friends' : isRequested(person.id) ? 'Requested' : 'Friend'}
+                      actionSelected={isFriend(person.id) || isRequested(person.id)}
+                      actionLoading={savingId === person.id}
+                      onAction={() => {
+                        if (isFriend(person.id)) confirmUnfriend(person.name, () => { void runAction(person.id, () => unfriend(person.id)); });
+                        else void runAction(person.id, () => isRequested(person.id) ? cancelFriendRequest(person.id) : requestFriend(person.id));
+                      }}
                       onPress={() => router.push('/friend/' + person.id as Href)}
                     />
                   );

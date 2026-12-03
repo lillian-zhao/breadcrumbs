@@ -71,6 +71,7 @@ export interface PhotoData {
 export interface SavedPlaceData {
   userId: UserId;
   name: string;
+  city?: string;
   category: string;
   price: string;
   photoPath: string | null;

@@ -22,8 +22,7 @@ export type User = {
   bio: string;
   avatar: Photo;
   daysLogged: number;
-  followers: number;
-  following: number;
+  friendCount: number;
 };
 
 export type Friend = {
@@ -67,7 +66,7 @@ export type FriendActivity = {
   newPlaces: number;
 };
 
-/** Someone you don't follow yet, reached through people you already follow. */
+/** Someone you aren't friends with yet, reached through mutual friends. */
 export type FriendOfFriend = {
   id: string;
   via: string[];
@@ -76,6 +75,7 @@ export type FriendOfFriend = {
 export type SavedPlace = {
   id: string;
   name: string;
+  city?: string;
   category: string;
   price: string;
   photo: Photo;

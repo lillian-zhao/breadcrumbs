@@ -14,16 +14,18 @@ type Props = {
    * `bare` — just the icon in a 44px hit area.
    */
   variant?: 'outlined' | 'raised' | 'bare';
+  selected?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function IconButton({ icon, accessibilityLabel, onPress, iconSize = 20, variant = 'outlined', style }: Props) {
+export function IconButton({ icon, accessibilityLabel, onPress, iconSize = 20, variant = 'outlined', selected, style }: Props) {
   return (
     <Pressable
       onPress={onPress}
       style={[styles.base, styles[variant], style]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       hitSlop={variant === 'raised' ? 5 : 0}
     >
       <Image source={icon} style={{ width: iconSize, height: iconSize }} />

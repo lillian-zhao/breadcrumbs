@@ -210,6 +210,7 @@ export const firestoreStore: DataStore = {
         id: s.id,
         userId: d.userId as string,
         name: d.name as string,
+        city: d.city as string | undefined,
         category: d.category as string,
         price: d.price as string,
         photoPath: (d.photoPath as string | null | undefined) ?? null,

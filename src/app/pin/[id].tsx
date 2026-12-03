@@ -2,16 +2,18 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { formatLoggedDay } from '@/components/calendar';
+import { CrumbVisibilityControl } from '@/components/CrumbVisibilityControl';
 import { CrumbMemory } from '@/components/CrumbMemory';
 import { LocationMap } from '@/components/LocationMap';
-import { Button, Caption, ListRow, PageHeader, Screen, SectionHeading } from '@/components/ui';
-import { usePinDetails } from '@/data';
+import { Button, Caption, IconButton, ListRow, PageHeader, Screen, SectionHeading } from '@/components/ui';
+import { toggleLocationBookmark, usePinDetails, useSavedPlaces } from '@/data';
 import { colors } from '@/theme';
 
 export default function PinDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const crumbId = Array.isArray(id) ? id[0] : id;
-  const { data: details, loading, error } = usePinDetails(crumbId ?? '');
+  const { data: details, loading, error, reload } = usePinDetails(crumbId ?? '');
+  const { data: savedPlaces = [], reload: reloadSavedPlaces } = useSavedPlaces();
 
   if (!details) {
     return (
@@ -28,12 +30,25 @@ export default function PinDetailsScreen() {
   const selectedStop = stops.find((stop) => stop.id === pin.id);
   const associatedStops = stops.filter((stop) => stop.id !== pin.id);
   const time = pin.visitedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const isBookmarked = savedPlaces.some((place) => place.category === 'Location' && place.name === pin.placeName && place.city === pin.city);
 
   return (
     <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Map' }}
         title={{ title: pin.placeName, fontSize: 44, lineHeight: 49.28 }}
+        titleAction={(
+          <View style={styles.headerActions}>
+            <CrumbVisibilityControl crumbId={pin.id} audience={selectedStop?.audience ?? 'private'} onUpdated={reload} compact />
+          <IconButton
+            icon={isBookmarked ? require('@assets/icons/bookmark-filled.svg') : require('@assets/icons/bookmark.svg')}
+            variant="bare"
+            selected={isBookmarked}
+            accessibilityLabel={isBookmarked ? `Remove bookmark for ${pin.placeName}` : `Bookmark ${pin.placeName}`}
+            onPress={() => void toggleLocationBookmark({ name: pin.placeName, city: pin.city }).then(reloadSavedPlaces)}
+          />
+          </View>
+        )}
         subtitle={`${formatLoggedDay(date)} · ${pin.city}`}
         style={styles.header}
       />
@@ -69,7 +84,7 @@ export default function PinDetailsScreen() {
               title={stop.name}
               subtitle={`${stop.time} · ${stop.city} · ${stop.photoCount} ${stop.photoCount === 1 ? 'photo' : 'photos'}`}
               actionLabel="View crumb"
-              onAction={() => router.push(`/pin/${stop.id}` as Href)}
+              onAction={() => router.push(`/crumb/${stop.id}` as Href)}
             />
           ))
         ) : (
@@ -84,6 +99,13 @@ export default function PinDetailsScreen() {
 const styles = StyleSheet.create({
   header: {
     marginBottom: 24,
+  },
+  headerActions: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   content: {
     gap: 22,

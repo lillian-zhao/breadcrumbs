@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { createContext, use, useCallback, useMemo, type PropsWithChildren } from 'react';
 
 import { getCurrentUserId, useAuthUser } from '@/api/auth';
@@ -7,34 +8,45 @@ import { resolvePhoto } from '@/data/photos';
 import type { Photo } from '@/data/types';
 
 type Connections = {
-  followingIds: ReadonlySet<string>;
+  friendIds: ReadonlySet<string>;
   requestedIds: ReadonlySet<string>;
   incoming: { id: string; name: string; handle: string; avatar: Photo }[];
-  isFollowing: (id: string) => boolean;
+  isFriend: (id: string) => boolean;
   isRequested: (id: string) => boolean;
-  follow: (id: string) => Promise<void>;
-  unfollow: (id: string) => Promise<void>;
-  toggleFollow: (id: string) => Promise<void>;
+  requestFriend: (id: string) => Promise<void>;
+  cancelFriendRequest: (id: string) => Promise<void>;
+  unfriend: (id: string) => Promise<void>;
   accept: (id: string) => Promise<void>;
 };
 
 const ConnectionsContext = createContext<Connections | null>(null);
 
-/** Accepted friends and outgoing requests of the signed-in user, backed by Firestore. */
+export function confirmUnfriend(name: string, onConfirm: () => void) {
+  Alert.alert(
+    `Unfriend ${name}?`,
+    'If you want to be friends again, you’ll need to send a new friend request.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Unfriend', style: 'destructive', onPress: onConfirm },
+    ],
+  );
+}
+
+/** Mutual friends and outgoing requests of the signed-in user, backed by Firestore. */
 export function ConnectionsProvider({ children }: PropsWithChildren) {
   useAuthUser();
   const userId = getCurrentUserId() ?? '';
 
   const { data, reload } = useAsync(
     async () => {
-      if (!userId) return { following: [] as string[], requested: [] as string[], incoming: [] as { id: string; name: string; handle: string; avatar: Photo }[] };
+      if (!userId) return { friends: [] as string[], requested: [] as string[], incoming: [] as { id: string; name: string; handle: string; avatar: Photo }[] };
       const [friends, outgoing, incoming] = await Promise.all([
         api.friends.list({ userId }, userId),
         api.friends.outgoing(userId),
         api.friends.incoming(userId),
       ]);
       return {
-        following: friends.map((friend) => friend.id),
+        friends: friends.map((friend) => friend.id),
         requested: outgoing.map((req) => req.userId),
         incoming: await Promise.all(incoming.map(async (req) => ({
           id: req.userId,
@@ -47,55 +59,53 @@ export function ConnectionsProvider({ children }: PropsWithChildren) {
     [userId],
   );
 
-  const followingIds = useMemo(() => new Set(data?.following ?? []), [data]);
+  const friendIds = useMemo(() => new Set(data?.friends ?? []), [data]);
   const requestedIds = useMemo(() => new Set(data?.requested ?? []), [data]);
   const incoming = useMemo(() => data?.incoming ?? [], [data]);
 
-  const follow = useCallback(
+  const requestFriend = useCallback(
     async (id: string) => {
       if (!userId) return;
       await api.friends.request({ userId }, id);
-      reload();
+      await reload();
     },
     [userId, reload],
   );
 
-  const unfollow = useCallback(
+  const cancelFriendRequest = useCallback(async (id: string) => {
+    if (!userId) return;
+    await api.friends.cancelRequest({ userId }, id);
+    await reload();
+  }, [userId, reload]);
+
+  const unfriend = useCallback(
     async (id: string) => {
       if (!userId) return;
       await api.friends.unfriend({ userId }, id);
-      reload();
+      await reload();
     },
     [userId, reload],
-  );
-
-  const toggleFollow = useCallback(
-    async (id: string) => {
-      if (followingIds.has(id)) await unfollow(id);
-      else await follow(id);
-    },
-    [followingIds, follow, unfollow],
   );
 
   const accept = useCallback(async (id: string) => {
     if (!userId) return;
     await api.friends.accept({ userId }, id);
-    reload();
+    await reload();
   }, [userId, reload]);
 
   const value = useMemo<Connections>(
     () => ({
-      followingIds,
+      friendIds,
       requestedIds,
       incoming,
-      isFollowing: (id) => followingIds.has(id),
+      isFriend: (id) => friendIds.has(id),
       isRequested: (id) => requestedIds.has(id),
-      follow,
-      unfollow,
-      toggleFollow,
+      requestFriend,
+      cancelFriendRequest,
+      unfriend,
       accept,
     }),
-    [followingIds, requestedIds, incoming, follow, unfollow, toggleFollow, accept],
+    [friendIds, requestedIds, incoming, requestFriend, cancelFriendRequest, unfriend, accept],
   );
 
   return <ConnectionsContext.Provider value={value}>{children}</ConnectionsContext.Provider>;

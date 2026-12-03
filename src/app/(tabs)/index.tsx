@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { HeroTitle, Photo, Pill, Screen, SectionHeading } from '@/components/ui';
+import { HeroTitle, Photo, Screen, SectionHeading } from '@/components/ui';
 import { emptyPhoto, useHighlights, useWeeklyCrumbs } from '@/data';
 import { colors, fonts, radii } from '@/theme';
 
@@ -53,14 +53,11 @@ export default function Home() {
             onPress={() => router.push(`/crumb/${highlight.id}?friend=${highlight.friendId}` as Href)}
             accessibilityRole="button"
           >
-            <Text style={styles.highlightTitle}>A recent crumb from {highlight.friendName ?? 'a friend'}</Text>
-            <View style={styles.highlightDetails}>
-              <View style={styles.tags}>
-                <Pill label={highlight.tag} size="tag" tone="toast" />
-                <Pill label={highlight.date} size="tag" tone="outline" />
-              </View>
-              <Pill label="crumbs" size="action" tone="plain" trailingIcon={require('@assets/icons/arrow-up-right.svg')} />
+            <View style={styles.highlightHeading}>
+              <Text numberOfLines={1} style={styles.highlightPlace}>{highlight.tag}</Text>
+              <Text style={styles.highlightDate}>{highlight.date}</Text>
             </View>
+            <Text style={styles.highlightByline}>{highlight.friendName ?? 'A friend'}</Text>
             <Photo photo={highlight.photo} style={styles.highlightPhoto} />
           </Pressable>
         ))}
@@ -129,19 +126,27 @@ const styles = StyleSheet.create({
   highlight: {
     gap: 12,
   },
-  highlightTitle: {
+  highlightHeading: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 10,
+  },
+  highlightPlace: {
+    flex: 1,
     fontFamily: fonts.display,
     fontSize: 22,
     color: colors.ink,
   },
-  highlightDetails: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  highlightDate: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.bark,
   },
-  tags: {
-    flexDirection: 'row',
-    gap: 7,
+  highlightByline: {
+    marginTop: -8,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.caption,
   },
   highlightPhoto: {
     height: 228,

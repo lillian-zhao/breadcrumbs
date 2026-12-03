@@ -260,6 +260,13 @@ export function createApi(options: ApiOptions) {
       });
     },
 
+    /** Cancel an outgoing pending friend request. */
+    async cancelRequest(actor: Actor, receiverId: UserId): Promise<void> {
+      const pending = await store.getFriendship(actor.userId, receiverId);
+      if (pending?.status !== 'pending' || pending.requestedBy !== actor.userId) return;
+      await store.deleteFriendship(actor.userId, receiverId);
+    },
+
     async accept(actor: Actor, requesterId: UserId): Promise<void> {
       const forward = await store.getFriendship(requesterId, actor.userId);
       if (!forward || forward.status !== 'pending') {
@@ -487,6 +494,7 @@ export function createApi(options: ApiOptions) {
         id: p.id,
         userId: p.userId,
         name: p.name,
+        city: p.city,
         category: p.category,
         price: p.price,
         photoPath: p.photoPath,
@@ -495,7 +503,7 @@ export function createApi(options: ApiOptions) {
 
     async save(
       actor: Actor,
-      input: { name: string; category: string; price: string; photoPath: string | null },
+      input: { name: string; city?: string; category: string; price: string; photoPath: string | null },
       id?: string,
     ): Promise<string> {
       assert(actor, 'places:write', { ownerId: actor.userId, relationship: 'self' });
@@ -503,6 +511,7 @@ export function createApi(options: ApiOptions) {
       await store.setSavedPlace(savedId, {
         userId: actor.userId,
         name: input.name,
+        city: input.city,
         category: input.category,
         price: input.price,
         photoPath: input.photoPath,

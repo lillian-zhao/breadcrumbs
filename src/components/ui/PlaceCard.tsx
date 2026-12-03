@@ -47,7 +47,10 @@ export function PlaceCard({ photo, title, subtitle, caption, bookmarked = true, 
           accessibilityRole="button"
           accessibilityLabel={bookmarked ? `Remove ${title}` : `Save ${title}`}
         >
-          <Image source={require('@assets/icons/bookmark.svg')} style={styles.bookmark} />
+          <Image
+            source={bookmarked ? require('@assets/icons/bookmark-filled.svg') : require('@assets/icons/bookmark.svg')}
+            style={styles.bookmark}
+          />
         </Pressable>
       ) : null}
     </View>

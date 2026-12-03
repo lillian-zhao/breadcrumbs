@@ -3,28 +3,31 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, Caption, PageHeader, Pill, PlaceCard, Screen, SearchField, SectionHeading, StatusMessage } from '@/components/ui';
-import { getPerson, savedPlaces } from '@/data';
+import { savedLocationRouteKey, useFriendProfile, useFriendSavedPlaces } from '@/data';
 import { colors, fonts } from '@/theme';
 
 export default function FriendPlaces() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const friendId = Array.isArray(id) ? id[0] : id;
-  const friend = friendId ? getPerson(friendId) : undefined;
+  const { data: profile, loading: profileLoading } = useFriendProfile(friendId ?? '');
+  const friend = profile?.friend;
   const [query, setQuery] = useState('');
+  const isFriend = profile?.status.kind === 'accepted';
+  const { data: savedPlaces = [], loading: placesLoading } = useFriendSavedPlaces(friendId ?? '', isFriend);
   const places = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const visible = savedPlaces.slice(0, 2);
+    const visible = savedPlaces;
     if (!needle) return visible;
     return visible.filter(
-      (place) => place.name.toLowerCase().includes(needle) || place.category.toLowerCase().includes(needle),
+      (place) => place.name.toLowerCase().includes(needle) || place.category.toLowerCase().includes(needle) || (place.city ?? '').toLowerCase().includes(needle),
     );
-  }, [query]);
+  }, [query, savedPlaces]);
 
-  if (!friend) {
+  if (!friend || (profile && profile.status.kind !== 'accepted')) {
     return (
       <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
         <PageHeader back={{ label: 'Back' }} title={{ title: 'Not found', fontSize: 44, lineHeight: 49.28 }} />
-        <Caption>That friend isn’t in your circle yet.</Caption>
+        <Caption>{profileLoading ? 'Loading friend…' : 'Saved locations are only available for friends.'}</Caption>
       </Screen>
     );
   }
@@ -61,8 +64,8 @@ export default function FriendPlaces() {
 
         <StatusMessage
           icon={require('@assets/icons/info.svg')}
-          title="Only what they share"
-          body={`${friend.name} chooses which saved spots you can see. Private bookmarks stay private.`}
+          title="Shared locations"
+          body={`You can see ${friend.name}’s saved locations. Only crumbs they shared with friends appear under each location.`}
         />
 
         <SectionHeading label="shared spots" fontSize={19} ruleOpacity={0.6} />
@@ -71,12 +74,19 @@ export default function FriendPlaces() {
             key={place.id}
             photo={place.photo}
             title={place.name}
-            subtitle={`${place.category} • ${place.price}`}
-            caption={`Saved by ${friend.name} · View place ↗`}
-            onPress={() => router.push(`/place/${place.id}` as Href)}
+            subtitle={place.category === 'Location' ? place.city ?? '' : `${place.category} • ${place.price}`}
+            caption={place.category === 'Location'
+              ? `${place.crumbs.length} shared crumb${place.crumbs.length === 1 ? '' : 's'} here · View location`
+              : `Saved by ${friend.name} · View place ↗`}
+            onPress={() => router.push(
+              place.category === 'Location'
+                ? `/saved-location/${savedLocationRouteKey(place.name, place.city ?? '')}?friend=${friend.id}` as Href
+                : `/place/${place.id}` as Href,
+            )}
           />
         ))}
-        {places.length === 0 && <Caption>No shared spots match that search.</Caption>}
+        {placesLoading ? <Caption>Loading saved places…</Caption> : null}
+        {!placesLoading && places.length === 0 && <Caption>No shared spots match that search.</Caption>}
       </View>
     </Screen>
   );
