@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatLoggedDay } from '@/components/calendar';
+import { CrumbMemory } from '@/components/CrumbMemory';
 import {
   Avatar,
   Button,
@@ -14,7 +15,7 @@ import {
   Screen,
   SectionHeading,
 } from '@/components/ui';
-import { useSharedCrumbDetails } from '@/data';
+import { useCrumbDetails, useSharedCrumbDetails } from '@/data';
 import { colors, fonts } from '@/theme';
 
 export default function FriendCrumbDetail() {
@@ -22,6 +23,50 @@ export default function FriendCrumbDetail() {
   const crumbId = Array.isArray(id) ? id[0] : id;
   const friendId = Array.isArray(friendParam) ? friendParam[0] : friendParam;
   const { data: details, loading, error } = useSharedCrumbDetails(friendId ?? '', crumbId ?? '');
+  const { data: ownDetails, loading: ownLoading, error: ownError } = useCrumbDetails(friendId ? '' : crumbId ?? '');
+
+  if (!friendId && ownDetails) {
+    const { crumb, date, stops } = ownDetails;
+    const time = crumb.visitedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return (
+      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
+        <PageHeader
+          back={{ label: 'Today’s crumbs' }}
+          title={{ title: crumb.placeName, fontSize: 44, lineHeight: 49.28 }}
+          subtitle={formatLoggedDay(date)}
+          style={styles.header}
+        />
+        <View style={styles.content}>
+          <CrumbMemory
+            photo={crumb.photo}
+            placeName={crumb.placeName}
+            city={crumb.city}
+            time={time}
+            note={crumb.note}
+          />
+          <SectionHeading label="other crumbs that day" fontSize={19} ruleOpacity={0.6} />
+          {stops.length ? stops.map((stop) => (
+            <ListRow
+              key={stop.id}
+              title={stop.name}
+              subtitle={`${stop.time} · ${stop.city} · ${stop.photoCount} ${stop.photoCount === 1 ? 'photo' : 'photos'}`}
+              actionLabel="View"
+              onAction={() => router.push(`/crumb/${stop.id}` as Href)}
+            />
+          )) : <Caption>No other crumbs from this day.</Caption>}
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!friendId && !ownDetails) {
+    return (
+      <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
+        <PageHeader back={{ label: 'Today’s crumbs' }} title={{ title: 'Crumb', fontSize: 44, lineHeight: 49.28 }} />
+        <Caption>{ownLoading ? 'Loading this crumb…' : ownError ? 'Could not load this crumb.' : 'This crumb is unavailable.'}</Caption>
+      </Screen>
+    );
+  }
 
   if (!details) {
     return (
@@ -67,7 +112,7 @@ export default function FriendCrumbDetail() {
           />
         </View>
 
-        <Photo photo={crumb.photo} style={styles.hero} />
+        {crumb.photo.source ? <Photo photo={crumb.photo} style={styles.hero} /> : <Caption>No picture.</Caption>}
         <Caption>{time} · A stop {friend.name} chose to share. Private stops stay hidden.</Caption>
 
         <Card>

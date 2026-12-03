@@ -207,6 +207,12 @@ export class MemoryStore implements DataStore {
     this.crumbs.set(crumbId, { ...data });
   }
 
+  async setCrumbAudience(crumbId: string, audience: CrumbData['audience']): Promise<void> {
+    const crumb = this.crumbs.get(crumbId);
+    if (!crumb) throw new Error(`Unknown crumb: ${crumbId}`);
+    this.crumbs.set(crumbId, { ...crumb, audience });
+  }
+
   // ---- photos ----------------------------------------------------------
 
   async getPhoto(photoId: string): Promise<PhotoData | null> {

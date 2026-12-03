@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PhotoCropper, type PhotoCropperHandle } from '@/components/PhotoCropper';
-import { Button, Caption, Card, PageHeader, Photo, Pill, Screen, SectionHeading, TextField } from '@/components/ui';
+import { Button, Caption, Card, PageHeader, Photo, Pill, Screen } from '@/components/ui';
 import { updateProfile, useCurrentUser } from '@/data';
 import { PHOTO_COMPRESSION_QUALITY, pickImageFromLibrary } from '@/lib/image-picker';
 import { addPendingPhoto } from '@/lib/pending-photos';
@@ -27,7 +27,6 @@ export default function EditPhoto() {
   const cropper = useRef<PhotoCropperHandle>(null);
   const hasOriginalPhoto = fromProfile && currentUser?.avatar.source != null;
   const showsPhoto = image != null || hasOriginalPhoto;
-  const [caption, setCaption] = useState(fromProfile ? '' : 'A little pause at Cafe.');
   const [tool, setTool] = useState<Tool>('crop');
 
   const replacePhoto = async () => {
@@ -158,20 +157,6 @@ export default function EditPhoto() {
           </View>
         ) : null}
         <Caption>{toolHint}</Caption>
-
-        {!fromProfile && (
-          <>
-            <SectionHeading label="a little caption" fontSize={19} ruleOpacity={0.6} />
-            <TextField
-              label="Caption"
-              value={caption}
-              onChangeText={setCaption}
-              placeholder="What should this photo remember?"
-              helper="Captions stay with this photo on the day you logged."
-              multiline
-            />
-          </>
-        )}
 
         <View style={styles.actions}>
           <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />

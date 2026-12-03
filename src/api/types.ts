@@ -79,6 +79,7 @@ export interface DayStop {
   time: string;
   city: string;
   photoCount: number;
+  audience: Audience;
   photo: CrumbPhoto | null;
   photos: CrumbPhoto[];
 }

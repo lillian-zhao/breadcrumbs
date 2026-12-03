@@ -47,7 +47,17 @@ export default function ChooseLocation() {
   };
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
+    <Screen
+      edge="safeArea"
+      topOffset={24}
+      paddingHorizontal={24}
+      footer={(
+        <View style={styles.actions}>
+          <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
+          <Button label={selected ? 'Use ' + selected.name : 'Choose location'} fill onPress={confirm} />
+        </View>
+      )}
+    >
       <PageHeader
         back={{ label: 'Add a Crumb' }}
         title={{ title: 'A little stop', fontSize: 44, lineHeight: 49.28 }}
@@ -88,10 +98,6 @@ export default function ChooseLocation() {
 
         {loading && <Caption>Searching places…</Caption>}
         <Caption>Not the right spot? Search a place name to refine nearby results.</Caption>
-        <View style={styles.actions}>
-          <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
-          <Button label={selected ? 'Use ' + selected.name : 'Choose location'} fill onPress={confirm} />
-        </View>
       </View>
     </Screen>
   );

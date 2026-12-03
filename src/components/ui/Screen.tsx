@@ -5,6 +5,7 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  View as FooterContainer,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -25,6 +26,8 @@ type Props = {
   paddingHorizontal?: number;
   contentWidth?: number;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Actions that stay above the tab bar while the screen content scrolls. */
+  footer?: ReactNode;
   scrollEnabled?: boolean;
   /** Pull down to reload this screen's data. On by default whenever the screen scrolls. */
   refreshable?: boolean;
@@ -38,6 +41,7 @@ export function Screen({
   paddingHorizontal = 0,
   contentWidth,
   contentStyle,
+  footer,
   scrollEnabled = true,
   refreshable = true,
 }: Props) {
@@ -59,18 +63,18 @@ export function Screen({
   return (
     <KeyboardAvoidingView
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? undefined : 'padding'}
+      behavior={footer ? 'padding' : Platform.OS === 'ios' ? undefined : 'padding'}
     >
       <ScrollView
         style={styles.screen}
         scrollEnabled={scrollEnabled}
         contentContainerStyle={[
-          { paddingTop, paddingBottom, paddingHorizontal },
+          { paddingTop, paddingBottom: footer ? 20 : paddingBottom, paddingHorizontal },
           contentWidth !== undefined && { width: '100%', maxWidth: contentWidth, alignSelf: 'center' },
           contentStyle,
         ]}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
+        automaticallyAdjustKeyboardInsets={!footer}
         refreshControl={
           refreshable ? (
             <RefreshControl
@@ -87,6 +91,17 @@ export function Screen({
       >
         {children}
       </ScrollView>
+      {footer ? (
+        <FooterContainer
+          style={[
+            styles.footer,
+            { paddingHorizontal, paddingBottom },
+            contentWidth !== undefined && { width: '100%', maxWidth: contentWidth, alignSelf: 'center' },
+          ]}
+        >
+          {footer}
+        </FooterContainer>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -94,6 +109,10 @@ export function Screen({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    backgroundColor: colors.paper,
+  },
+  footer: {
+    paddingTop: 12,
     backgroundColor: colors.paper,
   },
 });

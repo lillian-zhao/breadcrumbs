@@ -135,6 +135,7 @@ export interface DataStore {
   ): Promise<(CrumbData & { id: string })[]>;
   getCrumb(crumbId: string): Promise<(CrumbData & { id: string }) | null>;
   setCrumb(crumbId: string, data: CrumbData): Promise<void>;
+  setCrumbAudience(crumbId: string, audience: Audience): Promise<void>;
 
   // photos
   getPhoto(photoId: string): Promise<PhotoData | null>;

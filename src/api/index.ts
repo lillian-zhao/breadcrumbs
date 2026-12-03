@@ -370,6 +370,15 @@ export function createApi(options: ApiOptions) {
       return id;
     },
 
+    /** Change visibility for a crumb owned by the acting user. */
+    async setAudience(actor: Actor, crumbId: string, audience: Audience): Promise<void> {
+      const crumb = await store.getCrumb(crumbId);
+      if (!crumb) throw new Error('Crumb not found');
+      const rel = await relationship(actor, crumb.userId);
+      assert(actor, 'crumbs:write', { ownerId: crumb.userId, relationship: rel });
+      await store.setCrumbAudience(crumbId, audience);
+    },
+
     /** Raw crumbs of userId the actor is allowed to see (self = all, friend = shared). */
     async list(actor: Actor, userId: UserId): Promise<(CrumbData & { id: string })[]> {
       const rel = await relationship(actor, userId);
@@ -406,6 +415,7 @@ export function createApi(options: ApiOptions) {
           time: c.visitedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
           city: c.city,
           photoCount: c.photoIds.length,
+          audience: c.audience,
           photo: stopPhotos[0] ?? null,
           photos: stopPhotos,
         });

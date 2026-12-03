@@ -2,8 +2,8 @@ import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { HeroTitle, Photo, PhotoCard, Pill, Screen, SectionHeading } from '@/components/ui';
-import { emptyPhoto, useFriends, useHighlights, useWeeklyCrumbs } from '@/data';
+import { HeroTitle, Photo, Pill, Screen, SectionHeading } from '@/components/ui';
+import { emptyPhoto, useHighlights, useWeeklyCrumbs } from '@/data';
 import { colors, fonts, radii } from '@/theme';
 
 const wrappedPositions = [
@@ -15,7 +15,6 @@ const wrappedPositions = [
 
 export default function Home() {
   const { data: weeklyCrumbs = [] } = useWeeklyCrumbs();
-  const { data: friends = [] } = useFriends();
   const { data: highlights = [] } = useHighlights();
   const weeklyPhotos = weeklyCrumbs.flatMap((crumb) => crumb.photo ? [crumb.photo] : []);
   const weeklyWrapped = wrappedPositions.map((_, index) => weeklyPhotos[index] ?? emptyPhoto);
@@ -44,21 +43,7 @@ export default function Home() {
         <Text style={styles.wrappedText}>your weekly wrapped.</Text>
       </Pressable>
 
-      <SectionHeading label="friends" gap={9} labelInset={5} style={[styles.sectionRow, styles.friendsHeading]} />
-
-      <View style={styles.friendsGrid}>
-        {friends.map((friend) => (
-          <PhotoCard
-            key={friend.id}
-            photo={friend.avatar}
-            title={friend.name}
-            subtitle={`${friend.places} places, ${friend.newPlaces} new`}
-            onPress={() => router.push(`/friend/${friend.id}` as Href)}
-          />
-        ))}
-      </View>
-
-      <SectionHeading label="recent highlights" gap={9} labelInset={5} style={styles.highlightsHeading} />
+      <SectionHeading label="recent shared crumbs" gap={9} labelInset={5} style={styles.highlightsHeading} />
 
       <View style={styles.highlights}>
         {highlights.map((highlight) => (
@@ -68,7 +53,7 @@ export default function Home() {
             onPress={() => router.push(`/crumb/${highlight.id}?friend=${highlight.friendId}` as Href)}
             accessibilityRole="button"
           >
-            <Text style={styles.highlightTitle}>{highlight.friendName ?? 'A friend'}’s recent highlight</Text>
+            <Text style={styles.highlightTitle}>A recent crumb from {highlight.friendName ?? 'a friend'}</Text>
             <View style={styles.highlightDetails}>
               <View style={styles.tags}>
                 <Pill label={highlight.tag} size="tag" tone="toast" />
@@ -132,17 +117,6 @@ const styles = StyleSheet.create({
     fontSize: 40,
     lineHeight: 46,
     color: colors.white,
-  },
-  friendsHeading: {
-    marginTop: 13,
-  },
-  friendsGrid: {
-    marginTop: 4,
-    marginHorizontal: -2,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: 8,
-    rowGap: 14,
   },
   highlightsHeading: {
     marginTop: 27,

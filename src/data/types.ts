@@ -158,6 +158,7 @@ export type Stop = {
   time: string;
   city: string;
   photoCount: number;
+  audience?: Audience;
   photo?: Photo;
   photos?: Photo[];
 };

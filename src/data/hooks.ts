@@ -142,7 +142,7 @@ export type MapCrumb = {
 };
 
 export type PinDetails = {
-  pin: MapCrumb;
+  pin: MapCrumb & { note: string | null };
   date: Date;
   stops: Stop[];
 };
@@ -156,13 +156,14 @@ export function usePinDetails(crumbId: string) {
     const crumb = (await api.crumbs.list(actor, userId)).find((item) => item.id === crumbId);
     if (!crumb || crumb.latitude == null || crumb.longitude == null) return null;
 
-    const pin: MapCrumb = {
+    const pin: PinDetails['pin'] = {
       id: crumb.id,
       placeName: crumb.placeName,
       city: crumb.city,
       latitude: crumb.latitude,
       longitude: crumb.longitude,
       visitedAt: crumb.visitedAt,
+      note: crumb.note,
     };
     const date = new Date(crumb.visitedAt);
     const day = await api.crumbs.day(actor, userId, dateKey(crumb.visitedAt));
@@ -293,6 +294,47 @@ export type SharedCrumbDetails = {
   stops: Stop[];
 };
 
+export type OwnCrumbDetails = {
+  crumb: { id: string; placeName: string; city: string; visitedAt: Date; note: string | null; photo: Photo };
+  date: Date;
+  stops: Stop[];
+};
+
+/** A crumb owned by the signed-in user, with its note and other stops that day. */
+export function useCrumbDetails(crumbId: string) {
+  const userId = useCurrentUserId();
+  return useAsync(async (): Promise<OwnCrumbDetails | null> => {
+    if (!userId || !crumbId) return null;
+    const actor = currentActor();
+    const crumbs = await api.crumbs.list(actor, userId);
+    const crumb = crumbs.find((item) => item.id === crumbId);
+    if (!crumb) return null;
+    const date = new Date(crumb.visitedAt);
+    const day = await api.crumbs.day(actor, userId, dateKey(date));
+    const stops: Stop[] = await Promise.all((day?.stops ?? []).map(async (stop) => ({
+      id: stop.id,
+      name: stop.name,
+      time: stop.time.toLowerCase(),
+      city: stop.city,
+      photoCount: stop.photoCount,
+      photo: stop.photo ? await resolvePhoto(stop.photo.storagePath) : undefined,
+    })));
+    const selectedStop = day?.stops.find((stop) => stop.id === crumb.id);
+    return {
+      crumb: {
+        id: crumb.id,
+        placeName: crumb.placeName,
+        city: crumb.city,
+        visitedAt: crumb.visitedAt,
+        note: crumb.note,
+        photo: selectedStop?.photo ? await resolvePhoto(selectedStop.photo.storagePath) : { source: null },
+      },
+      date,
+      stops: stops.filter((stop) => stop.id !== crumb.id),
+    };
+  }, [userId, crumbId]);
+}
+
 /** A shared crumb and only the other friend-visible crumbs logged that day. */
 export function useSharedCrumbDetails(friendId: string, crumbId: string) {
   const userId = useCurrentUserId();
@@ -392,6 +434,7 @@ export function useDayLog(date: Date) {
           time: stop.time.toLowerCase(),
           city: stop.city,
           photoCount: stop.photoCount,
+          audience: stop.audience,
           photo: stop.photo ? await resolvePhoto(stop.photo.storagePath) : undefined,
         })),
       ),
@@ -524,4 +567,8 @@ export function createCrumb(input: {
   longitude?: number | null;
 }) {
   return api.crumbs.create(currentActor(), input);
+}
+
+export function setCrumbAudience(crumbId: string, audience: Audience) {
+  return api.crumbs.setAudience(currentActor(), crumbId, audience);
 }

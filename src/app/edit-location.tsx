@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { LocationMap } from '@/components/LocationMap';
 import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SearchField, SectionHeading } from '@/components/ui';
-import { nearbyPlaces } from '@/data';
+import { nearbyPlaces, usePinDetails } from '@/data';
 import { usePlaceSearch } from '@/hooks/usePlaceSearch';
 import { colors, fonts } from '@/theme';
 
@@ -13,26 +13,50 @@ type Suggestion = { id: string; name: string; subtitle: string; latitude?: numbe
 export default function EditLocation() {
   const { stop: stopParam } = useLocalSearchParams<{ stop?: string }>();
   const stopId = Array.isArray(stopParam) ? stopParam[0] : stopParam;
-  const initial = nearbyPlaces.find((place) => place.id === stopId) ?? nearbyPlaces[0];
-  const [query, setQuery] = useState(initial.name);
-  const { results, loading } = usePlaceSearch(query);
+  const { data: details } = usePinDetails(stopId ?? '');
+  const [query, setQuery] = useState<string>();
 
-  const suggestions: Suggestion[] =
-    results.length > 0
-      ? results.map((place) => ({
-          id: place.id,
-          name: place.name,
-          subtitle: place.address || place.category,
-          latitude: place.latitude,
-          longitude: place.longitude,
-        }))
-      : nearbyPlaces.map((place) => ({ id: place.id, name: place.name, subtitle: place.subtitle }));
+  const currentPlace: Suggestion | undefined = details
+    ? {
+        id: details.pin.id,
+        name: details.pin.placeName,
+        subtitle: details.pin.city,
+        latitude: details.pin.latitude,
+        longitude: details.pin.longitude,
+      }
+    : undefined;
+  const searchQuery = query ?? currentPlace?.name ?? '';
+  const { results, loading } = usePlaceSearch(searchQuery);
+  const searchResults: Suggestion[] = results.map((place) => ({
+    id: place.id,
+    name: place.name,
+    subtitle: place.address || place.category,
+    latitude: place.latitude,
+    longitude: place.longitude,
+  }));
+  const suggestions: Suggestion[] = [
+    ...(currentPlace ? [currentPlace] : []),
+    ...searchResults.filter((place) => place.id !== currentPlace?.id),
+    ...(!stopId && results.length === 0
+      ? nearbyPlaces.map((place) => ({ id: place.id, name: place.name, subtitle: place.subtitle }))
+      : []),
+  ];
 
-  const [selectedId, setSelectedId] = useState<string>(initial.id);
-  const selected = suggestions.find((s) => s.id === selectedId) ?? suggestions[0];
+  const [selectedId, setSelectedId] = useState<string>();
+  const selected = suggestions.find((s) => s.id === selectedId) ?? currentPlace;
 
   return (
-    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
+    <Screen
+      edge="safeArea"
+      topOffset={24}
+      paddingHorizontal={24}
+      footer={(
+        <View style={styles.actions}>
+          <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
+          <Button label="Save pin" fill onPress={() => router.back()} />
+        </View>
+      )}
+    >
       <PageHeader
         back={{ label: 'Map' }}
         title={{ title: 'Move this pin.', fontSize: 44, lineHeight: 49.28 }}
@@ -41,7 +65,7 @@ export default function EditLocation() {
       />
 
       <View style={styles.content}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search a place" />
+        <SearchField value={searchQuery} onChangeText={setQuery} placeholder="Search a place" />
         <ListRow
           icon={require('@assets/icons/locate-fixed.svg')}
           title="Snap to current location"
@@ -73,10 +97,6 @@ export default function EditLocation() {
 
         {loading && <Caption>Searching places…</Caption>}
         <Caption>This only moves the pin on today’s trail. The original time and photos stay with the stop.</Caption>
-        <View style={styles.actions}>
-          <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
-          <Button label="Save pin" fill onPress={() => router.back()} />
-        </View>
       </View>
     </Screen>
   );
