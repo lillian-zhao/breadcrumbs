@@ -1,8 +1,8 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { Card, Caption, ListRow, Photo as PhotoView } from '@/components/ui';
-import type { Photo } from '@/data';
-import { colors, fonts } from '@/theme';
+import { Card, Caption, ListRow, Photo as PhotoView } from '@/views/components/ui';
+import type { Photo } from '@/models/types';
+import { colors, fonts } from '@/views/theme';
 
 type Props = {
   photo: Photo;

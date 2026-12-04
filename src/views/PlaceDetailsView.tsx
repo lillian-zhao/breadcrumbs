@@ -12,11 +12,11 @@ import {
   Photo,
   Screen,
   SectionHeading,
-} from '@/components/ui';
-import { getPerson, getPlace, savedPlaces } from '@/data';
-import { colors, fonts } from '@/theme';
+} from '@/views/components/ui';
+import { getPerson, getPlace, savedPlaces } from '@/models/mockData';
+import { colors, fonts } from '@/views/theme';
 
-export default function PlaceDetail() {
+export default function PlaceDetailsView() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const placeId = Array.isArray(id) ? id[0] : id;
   const place = placeId ? getPlace(placeId) : getPlace('heytea');

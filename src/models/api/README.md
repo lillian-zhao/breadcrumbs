@@ -4,10 +4,10 @@ This directory is the app's data layer. It turns Firestore reads/writes into
 plain, typed functions and enforces access control in one place so the UI never
 talks to Firebase directly.
 
-Screens reach it through the hooks in src/data/hooks.ts, which call the shared
-instance in client.ts and resolve Storage paths into image sources. Today there
-is no sign-in: client.ts acts as the seeded user 'lillian'. The layer is designed
-so auth and permissions can be added without rewriting it.
+Screens reach it through the hooks in src/viewModels (users.ts, friends.ts,
+crumbs.ts, places.ts, settings.ts), which call the shared instance in client.ts
+and resolve Storage paths into image sources. The actor is the user signed in
+with Firebase Auth.
 
 ## Layout
 
@@ -41,7 +41,7 @@ Friendships are directed docs; an accepted friendship is written to BOTH
 directions so the pair is symmetric. Underscores are reserved in usernames
 because the doc id is userId + '_' + friendId.
 
-A crumb is one logged place visit (a "little stop"). A "day" (src/data DayLog) is
+A crumb is one logged place visit (a "little stop"). A "day" (src/models/types DayLog) is
 derived by grouping a user's crumbs by local date: its note is the first crumb
 note, and its audience is "friends" when any stop is shared.
 
@@ -65,8 +65,8 @@ passing 'policy' to createApi.
 ## Usage
 
 ~~~ts
-import { createApi } from '@/api';
-import { firestoreStore } from '@/api/firestore-store';
+import { createApi } from '@/models/api';
+import { firestoreStore } from '@/models/api/firestore-store';
 
 const api = createApi({ store: firestoreStore });
 

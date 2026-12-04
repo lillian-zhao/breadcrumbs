@@ -5,8 +5,8 @@ import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGesture
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { clamp, coverScale, cropRectFor, MAX_ZOOM, maxTranslate, type CropRect, type EditableImage } from '@/lib/photo-edit';
-import { colors, radii } from '@/theme';
+import { clamp, coverScale, cropRectFor, MAX_ZOOM, maxTranslate, type CropRect, type EditableImage } from '@/models/photo-edit';
+import { colors, radii } from '@/views/theme';
 
 export type PhotoCropperHandle = {
   /** The visible area in image pixels, or null if the user never zoomed or dragged. */

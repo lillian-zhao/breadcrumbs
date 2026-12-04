@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
-import { colors, fonts } from '@/theme';
+import { colors, fonts } from '@/views/theme';
 
 type Props = {
   children: ReactNode;

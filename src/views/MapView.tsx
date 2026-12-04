@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DayMap } from '@/components/DayMap';
-import { PageHeader, SegmentedControl } from '@/components/ui';
-import { colors, fonts, radii } from '@/theme';
+import { toDayParam } from '@/models/calendar';
+import { DayMap } from '@/views/components/DayMap';
+import { PageHeader, SegmentedControl } from '@/views/components/ui';
+import { colors, fonts, radii } from '@/views/theme';
 
-type MapView = 'mine' | 'friends' | 'all';
+/** Whose pins the map shows. */
+type MapScope = 'mine' | 'friends' | 'all';
 type DateBound = 'from' | 'to';
 
 function getDefaultDateRange() {
@@ -15,14 +17,6 @@ function getDefaultDateRange() {
   const from = new Date(to);
   from.setDate(from.getDate() - 6);
   return { from, to };
-}
-
-function dateKey(date: Date | null) {
-  if (!date) return undefined;
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${year}-${month}-${day}`;
 }
 
 function displayDate(date: Date | null) {
@@ -35,9 +29,9 @@ function isBeforeDate(date: Date, minimum: Date | null) {
     < new Date(minimum.getFullYear(), minimum.getMonth(), minimum.getDate()).getTime();
 }
 
-export default function MapScreen() {
+export default function MapView() {
   const insets = useSafeAreaInsets();
-  const [view, setView] = useState<MapView>('mine');
+  const [view, setView] = useState<MapScope>('mine');
   const [defaultDateRange] = useState(getDefaultDateRange);
   const [fromDate, setFromDate] = useState<Date | null>(defaultDateRange.from);
   const [toDate, setToDate] = useState<Date | null>(defaultDateRange.to);
@@ -129,8 +123,8 @@ export default function MapScreen() {
       <View style={styles.mapArea}>
         <DayMap
           variant={view}
-          fromDate={dateKey(fromDate)}
-          toDate={dateKey(toDate)}
+          fromDate={fromDate ? toDayParam(fromDate) : undefined}
+          toDate={toDate ? toDayParam(toDate) : undefined}
           onSelectPin={(id, friendId) => {
             if (friendId) {
               router.push(`/crumb/${id}?friend=${friendId}` as Href);

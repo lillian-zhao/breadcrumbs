@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import type { Photo as PhotoData } from '@/data';
-import { colors, radii } from '@/theme';
+import type { Photo as PhotoData } from '@/models/types';
+import { colors, radii } from '@/views/theme';
 
 type Props = {
   photo: PhotoData;

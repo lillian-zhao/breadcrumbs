@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { createApi } from '@/api';
-import { MemoryStore } from '@/api/testing/memory-store';
+import { createApi } from '@/models/api';
+import { MemoryStore } from '@/models/api/testing/memory-store';
 
 const alicia = { userId: 'alicia' };
 

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-import { ConfirmationSheet } from '@/components/ConfirmationSheet';
-import { Button } from '@/components/ui';
-import { deleteCrumb } from '@/data';
+import { ConfirmationSheet } from '@/views/components/ConfirmationSheet';
+import { Button } from '@/views/components/ui';
+import { deleteCrumb } from '@/viewModels/crumbs';
 
 type Props = {
   crumbId: string;

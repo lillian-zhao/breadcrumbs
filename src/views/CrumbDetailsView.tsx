@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatLoggedDay } from '@/components/calendar';
-import { CrumbDeleteControl } from '@/components/CrumbDeleteControl';
-import { CrumbMemory } from '@/components/CrumbMemory';
-import { CrumbVisibilityControl } from '@/components/CrumbVisibilityControl';
+import { formatLoggedDay } from '@/models/calendar';
+import { CrumbDeleteControl } from '@/views/components/CrumbDeleteControl';
+import { CrumbMemory } from '@/views/components/CrumbMemory';
+import { CrumbVisibilityControl } from '@/views/components/CrumbVisibilityControl';
 import {
   Avatar,
   Button,
@@ -17,11 +17,12 @@ import {
   Pill,
   Screen,
   SectionHeading,
-} from '@/components/ui';
-import { toggleLocationBookmark, useCrumbDetails, useSavedPlaces, useSharedCrumbDetails } from '@/data';
-import { colors, fonts } from '@/theme';
+} from '@/views/components/ui';
+import { toggleLocationBookmark, useSavedPlaces } from '@/viewModels/places';
+import { useCrumbDetails, useSharedCrumbDetails } from '@/viewModels/crumbs';
+import { colors, fonts } from '@/views/theme';
 
-export default function FriendCrumbDetail() {
+export default function CrumbDetailsView() {
   const { id, friend: friendParam } = useLocalSearchParams<{ id: string; friend?: string }>();
   const crumbId = Array.isArray(id) ? id[0] : id;
   const friendId = Array.isArray(friendParam) ? friendParam[0] : friendParam;

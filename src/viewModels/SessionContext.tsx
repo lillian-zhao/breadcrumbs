@@ -1,14 +1,14 @@
 import { createContext, use, useEffect, useMemo, type PropsWithChildren } from 'react';
 
-import { signIn as fbSignIn, signOut as fbSignOut, signUp as fbSignUp, useAuthUser } from '@/api/auth';
-import { api } from '@/api/client';
+import { signIn as fbSignIn, signOut as fbSignOut, signUp as fbSignUp, useAuthUser } from '@/models/api/auth';
+import { api } from '@/models/api/client';
 import {
   logAutoCrumbLocationAfterSignIn,
   resumeAutoCrumbTracking,
   resetAutoCrumbSession,
   stopAutoCrumbTracking,
   updateAutoCrumbConfig,
-} from '@/lib/auto-crumbs';
+} from '@/models/auto-crumbs';
 
 type Session = {
   userId: string;

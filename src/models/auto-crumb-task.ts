@@ -4,9 +4,9 @@ import { File, Paths } from 'expo-file-system';
 import { AssetField, MediaType, Query, getPermissionsAsync } from 'expo-media-library/next';
 import { Platform } from 'react-native';
 
-import { api } from '@/api/client';
-import { getCurrentUserId } from '@/api/auth';
-import { uploadPhoto } from '@/lib/upload';
+import { api } from '@/models/api/client';
+import { getCurrentUserId } from '@/models/api/auth';
+import { uploadPhoto } from '@/models/upload';
 
 import { AUTO_CRUMB_TASK, getAutoCrumbConfig, type AutoCrumbSession } from './auto-crumbs';
 

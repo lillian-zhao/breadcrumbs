@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts } from '@/theme';
+import { colors, fonts } from '@/views/theme';
 
 type Props = {
   value: string;

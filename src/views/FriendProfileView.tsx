@@ -2,9 +2,9 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { toDayParam } from '@/components/calendar';
-import { useUnfriendConfirmation } from '@/connections';
-import { ProfileCalendar } from '@/components/ProfileCalendar';
+import { toDayParam } from '@/models/calendar';
+import { useUnfriendConfirmation } from '@/viewModels/ConnectionsContext';
+import { ProfileCalendar } from '@/views/components/ProfileCalendar';
 import {
   ActionCard,
   Avatar,
@@ -17,19 +17,13 @@ import {
   Pill,
   Screen,
   SectionHeading,
-} from '@/components/ui';
-import type { FriendshipState } from '@/api';
-import {
-  acceptFriend,
-  cancelFriendRequest,
-  requestFriend,
-  savedLocationRouteKey,
-  unfriend,
-  useFriendProfile,
-  useFriendSavedPlaces,
-  useSharedDaysByMonth,
-} from '@/data';
-import { colors, fonts } from '@/theme';
+} from '@/views/components/ui';
+import type { FriendshipState } from '@/models/api';
+import { acceptFriend, cancelFriendRequest, requestFriend, unfriend } from '@/viewModels/friends';
+import { savedLocationRouteKey, useFriendSavedPlaces } from '@/viewModels/places';
+import { useFriendProfile } from '@/viewModels/users';
+import { useSharedDaysByMonth } from '@/viewModels/crumbs';
+import { colors, fonts } from '@/views/theme';
 
 /** The friend action for each relationship; null hides it. */
 function friendAction(status: FriendshipState | undefined, friendId: string) {
@@ -48,7 +42,7 @@ function friendAction(status: FriendshipState | undefined, friendId: string) {
   }
 }
 
-export default function FriendProfile() {
+export default function FriendProfileView() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const friendId = (Array.isArray(id) ? id[0] : id) ?? '';
   const { data, loading, reload } = useFriendProfile(friendId);

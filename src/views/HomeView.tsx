@@ -2,9 +2,11 @@ import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { HeroTitle, Photo, Screen, SectionHeading } from '@/components/ui';
-import { emptyPhoto, useHighlights, useWeeklyCrumbs } from '@/data';
-import { colors, fonts, radii } from '@/theme';
+import { HeroTitle, Photo, Screen, SectionHeading } from '@/views/components/ui';
+import { emptyPhoto } from '@/models/photos';
+import { useHighlights } from '@/viewModels/friends';
+import { useWeeklyCrumbs } from '@/viewModels/crumbs';
+import { colors, fonts, radii } from '@/views/theme';
 
 const wrappedPositions = [
   { top: 0, left: 0, zIndex: 1 },
@@ -13,7 +15,7 @@ const wrappedPositions = [
   { top: 150, left: 168 },
 ];
 
-export default function Home() {
+export default function HomeView() {
   const { data: weeklyCrumbs = [] } = useWeeklyCrumbs();
   const { data: highlights = [] } = useHighlights();
   const weeklyPhotos = weeklyCrumbs.flatMap((crumb) => crumb.photo ? [crumb.photo] : []);

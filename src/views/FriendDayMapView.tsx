@@ -2,12 +2,12 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DayMap } from '@/components/DayMap';
-import { Caption, PageHeader, Screen } from '@/components/ui';
-import { getPerson } from '@/data';
-import { colors } from '@/theme';
+import { DayMap } from '@/views/components/DayMap';
+import { Caption, PageHeader, Screen } from '@/views/components/ui';
+import { getPerson } from '@/models/mockData';
+import { colors } from '@/views/theme';
 
-export default function FriendDayMap() {
+export default function FriendDayMapView() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const friendId = Array.isArray(id) ? id[0] : id;

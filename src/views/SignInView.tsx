@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Button, Caption, Photo, Screen, SectionHeading, StatusMessage, TextField, TitleRow } from '@/components/ui';
-import { useSession } from '@/session';
-import { colors, fonts, radii } from '@/theme';
+import { Button, Caption, Photo, Screen, SectionHeading, StatusMessage, TextField, TitleRow } from '@/views/components/ui';
+import { useSession } from '@/viewModels/SessionContext';
+import { colors, fonts, radii } from '@/views/theme';
 
 const keepsakes = [
   { caption: 'A little pick-me-up', rotate: '-3deg', photo: { source: require('@assets/photos/bubble-tea.png') } },
@@ -23,7 +23,7 @@ function authErrorMessage(reason: unknown): string {
   return message;
 }
 
-export default function SignIn() {
+export default function SignInView() {
   const { height } = useWindowDimensions();
   const compact = height < 760;
   const veryCompact = height < 640;

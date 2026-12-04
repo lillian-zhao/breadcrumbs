@@ -12,10 +12,11 @@ import {
   SectionHeading,
   StatusMessage,
   TextField,
-} from '@/components/ui';
-import { emptyPhoto, updateProfile, useCurrentUser } from '@/data';
+} from '@/views/components/ui';
+import { emptyPhoto } from '@/models/photos';
+import { updateProfile, useCurrentUser } from '@/viewModels/users';
 
-export default function EditProfile() {
+export default function EditProfileView() {
   const { data: currentUser } = useCurrentUser();
   // Untouched fields show the saved profile; typing replaces them.
   const [nameEdit, setName] = useState<string>();

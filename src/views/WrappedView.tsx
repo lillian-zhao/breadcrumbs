@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
-import { formatLoggedDay } from '@/components/calendar';
-import { DayMap } from '@/components/DayMap';
-import { Button, Caption, Card, ListRow, PageHeader, Photo, Pill, Screen, SectionHeading } from '@/components/ui';
-import { emptyPhoto, useWeeklyCrumbs } from '@/data';
-import type { WeeklyCrumb } from '@/data';
-import { colors, fonts, radii } from '@/theme';
+import { formatLoggedDay } from '@/models/calendar';
+import { DayMap } from '@/views/components/DayMap';
+import { Button, Caption, Card, ListRow, PageHeader, Photo, Pill, Screen, SectionHeading } from '@/views/components/ui';
+import { emptyPhoto } from '@/models/photos';
+import { useWeeklyCrumbs } from '@/viewModels/crumbs';
+import type { WeeklyCrumb } from '@/viewModels/crumbs';
+import { colors, fonts, radii } from '@/views/theme';
 
 const collageHeights = [156, 108, 108, 156] as const;
 
@@ -33,7 +34,7 @@ function groupByDay(crumbs: WeeklyCrumb[]) {
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-export default function WeeklyWrapped() {
+export default function WrappedView() {
   const { friend: friendParam } = useLocalSearchParams<{ friend?: string }>();
   const friendId = Array.isArray(friendParam) ? friendParam[0] : friendParam;
   const { data: crumbs = [], loading } = useWeeklyCrumbs(friendId);

@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { formatLoggedDay, isSameDay, parseDayParam } from '@/components/calendar';
-import { Button, Caption, ListRow, PageHeader, Pill, Screen, SectionHeading } from '@/components/ui';
-import { useFriendProfile, useSharedDayLog } from '@/data';
+import { formatLoggedDay, isSameDay, parseDayParam } from '@/models/calendar';
+import { Button, Caption, ListRow, PageHeader, Pill, Screen, SectionHeading } from '@/views/components/ui';
+import { useFriendProfile } from '@/viewModels/users';
+import { useSharedDayLog } from '@/viewModels/crumbs';
 
-export default function FriendJournal() {
+export default function FriendJournalView() {
   const { id, date: dateParam } = useLocalSearchParams<{ id: string; date?: string }>();
   const friendId = Array.isArray(id) ? id[0] : id;
   const date = parseDayParam(dateParam);

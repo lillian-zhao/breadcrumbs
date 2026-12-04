@@ -2,19 +2,20 @@ import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-ro
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatLoggedDay, parseDayParam, toDayParam } from '@/components/calendar';
-import { Button, Caption, Card, PageHeader, Photo, Pill, Screen, SectionHeading, TextField } from '@/components/ui';
-import { createCrumb, type Audience, type Photo as PhotoData } from '@/data';
-import { clearPendingPhotos, getPendingPhotos, type PendingPhoto } from '@/lib/pending-photos';
-import { clearPendingLocation, getPendingLocation, type PendingLocation } from '@/lib/pending-location';
-import { fonts } from '@/theme';
+import { formatLoggedDay, parseDayParam, toDayParam } from '@/models/calendar';
+import { Button, Caption, Card, PageHeader, Photo, Pill, Screen, SectionHeading, TextField } from '@/views/components/ui';
+import { createCrumb } from '@/viewModels/crumbs';
+import type { Audience, Photo as PhotoData } from '@/models/types';
+import { clearPendingPhotos, getPendingPhotos, type PendingPhoto } from '@/viewModels/pending-photos';
+import { clearPendingLocation, getPendingLocation, type PendingLocation } from '@/viewModels/pending-location';
+import { fonts } from '@/views/theme';
 
 const audienceHelp: Record<Audience, string> = {
   private: 'Only you can see this crumb until you choose to share it.',
   friends: 'Your friends can see this crumb and its photos.',
 };
 
-export default function AddCrumb() {
+export default function AddCrumbView() {
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const date = parseDayParam(dateParam) ?? new Date();
   const [location, setLocation] = useState<PendingLocation | null>(null);

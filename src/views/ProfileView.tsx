@@ -2,8 +2,8 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { toDayParam } from '@/components/calendar';
-import { ProfileCalendar } from '@/components/ProfileCalendar';
+import { toDayParam } from '@/models/calendar';
+import { ProfileCalendar } from '@/views/components/ProfileCalendar';
 import {
   ActionCard,
   Avatar,
@@ -13,11 +13,14 @@ import {
   PhotoCard,
   Screen,
   SectionHeading,
-} from '@/components/ui';
-import { emptyPhoto, savedLocationRouteKey, useCurrentUser, useLoggedDays, useSavedPlaces } from '@/data';
-import { colors, fonts } from '@/theme';
+} from '@/views/components/ui';
+import { emptyPhoto } from '@/models/photos';
+import { savedLocationRouteKey, useSavedPlaces } from '@/viewModels/places';
+import { useCurrentUser } from '@/viewModels/users';
+import { useLoggedDays } from '@/viewModels/crumbs';
+import { colors, fonts } from '@/views/theme';
 
-export default function Profile() {
+export default function ProfileView() {
   const { width } = useWindowDimensions();
   const heroWidth = Math.min(width, 354) - 20;
   const ornamentsLeft = heroWidth - 106;

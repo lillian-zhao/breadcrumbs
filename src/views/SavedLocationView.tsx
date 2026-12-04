@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Caption, ListRow, PageHeader, Screen, SectionHeading } from '@/components/ui';
-import { savedLocationRouteKey, useBookmarkedLocations, useFriendSavedPlaces } from '@/data';
+import { Caption, ListRow, PageHeader, Screen, SectionHeading } from '@/views/components/ui';
+import { savedLocationRouteKey, useBookmarkedLocations, useFriendSavedPlaces } from '@/viewModels/places';
 
-export default function SavedLocationDetails() {
+export default function SavedLocationView() {
   const { id, friend: friendParam } = useLocalSearchParams<{ id: string; friend?: string }>();
   const locationId = Array.isArray(id) ? id[0] : id;
   const friendId = Array.isArray(friendParam) ? friendParam[0] : friendParam;

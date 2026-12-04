@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import type { Photo as PhotoData } from '@/data';
-import { shadows } from '@/theme';
+import type { Photo as PhotoData } from '@/models/types';
+import { shadows } from '@/views/theme';
 
 import { Photo } from './Photo';
 

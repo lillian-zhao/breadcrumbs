@@ -2,14 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { LocationMap } from '@/components/LocationMap';
-import { formatLoggedDay } from '@/components/calendar';
-import { Button, Caption, Card, PageHeader, Photo, Screen, SearchField, SectionHeading, TextField } from '@/components/ui';
-import { updateCrumb, usePinDetails } from '@/data';
-import { usePlaceSearch } from '@/hooks/usePlaceSearch';
-import { pickImageFromLibrary } from '@/lib/image-picker';
-import { uploadPhoto } from '@/lib/upload';
-import { colors, fonts } from '@/theme';
+import { LocationMap } from '@/views/components/LocationMap';
+import { formatLoggedDay } from '@/models/calendar';
+import { Button, Caption, Card, PageHeader, Photo, Screen, SearchField, SectionHeading, TextField } from '@/views/components/ui';
+import { updateCrumb, usePinDetails } from '@/viewModels/crumbs';
+import { usePlaceSearch } from '@/viewModels/usePlaceSearch';
+import { pickImageFromLibrary } from '@/models/image-picker';
+import { uploadPhoto } from '@/models/upload';
+import { colors, fonts } from '@/views/theme';
 
 type LocationChoice = {
   name: string;
@@ -26,7 +26,7 @@ function cityFromAddress(address: string) {
   return parts.length >= 3 ? parts[parts.length - 3] : parts[0] ?? '';
 }
 
-export default function EditLocation() {
+export default function EditLocationView() {
   const { stop: stopParam } = useLocalSearchParams<{ stop?: string }>();
   const stopId = Array.isArray(stopParam) ? stopParam[0] : stopParam;
   const { data: details, loading, reload } = usePinDetails(stopId ?? '');

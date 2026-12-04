@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { formatLoggedDay } from '@/components/calendar';
-import { CrumbDeleteControl } from '@/components/CrumbDeleteControl';
-import { CrumbVisibilityControl } from '@/components/CrumbVisibilityControl';
-import { CrumbMemory } from '@/components/CrumbMemory';
-import { LocationMap } from '@/components/LocationMap';
-import { Button, Caption, IconButton, ListRow, PageHeader, Screen, SectionHeading } from '@/components/ui';
-import { toggleLocationBookmark, usePinDetails, useSavedPlaces } from '@/data';
-import { colors } from '@/theme';
+import { formatLoggedDay } from '@/models/calendar';
+import { CrumbDeleteControl } from '@/views/components/CrumbDeleteControl';
+import { CrumbVisibilityControl } from '@/views/components/CrumbVisibilityControl';
+import { CrumbMemory } from '@/views/components/CrumbMemory';
+import { LocationMap } from '@/views/components/LocationMap';
+import { Button, Caption, IconButton, ListRow, PageHeader, Screen, SectionHeading } from '@/views/components/ui';
+import { toggleLocationBookmark, useSavedPlaces } from '@/viewModels/places';
+import { usePinDetails } from '@/viewModels/crumbs';
+import { colors } from '@/views/theme';
 
-export default function PinDetailsScreen() {
+export default function PinDetailsView() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const crumbId = Array.isArray(id) ? id[0] : id;
   const { data: details, loading, error, reload } = usePinDetails(crumbId ?? '');

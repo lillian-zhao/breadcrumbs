@@ -48,14 +48,6 @@ export type LinkedAccount = {
   connected: boolean;
 };
 
-/** A friend's weekly recap summary. */
-export type FriendWeek = {
-  friendId: string;
-  cover: Photo;
-  places: number;
-  newPlaces: number;
-};
-
 /** A friend with their crumb activity: total places and how many are from the last week. */
 export type FriendActivity = {
   id: string;
@@ -81,19 +73,6 @@ export type SavedPlace = {
   photo: Photo;
 };
 
-export type Album = {
-  id: string;
-  title: string;
-  photoCount: number;
-  cover: Photo;
-};
-
-export type GallerySection = {
-  id: string;
-  place: string;
-  photos: Photo[];
-};
-
 export type PlaceDetail = {
   id: string;
   name: string;
@@ -111,13 +90,6 @@ export type BlockedUser = {
   handle: string;
   initials: string;
   detail: string;
-};
-
-export type WeekHighlight = {
-  title: string;
-  subtitle: string;
-  actionLabel: string;
-  href: string;
 };
 
 export type Highlight = {
@@ -139,17 +111,6 @@ export type Crumb = {
   city: string;
   photo: Photo;
   note: string;
-};
-
-export type NearbyFriendPin = {
-  friendId: string;
-  crumbId: string;
-  place: string;
-  detail: string;
-  left: number;
-  top: number;
-  labelLeft: number;
-  labelTop: number;
 };
 
 export type Stop = {

@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SectionHeading, StatusMessage } from '@/components/ui';
-import { useLinkedAccounts, type LinkedAccount } from '@/data';
-import { colors, fonts } from '@/theme';
+import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SectionHeading, StatusMessage } from '@/views/components/ui';
+import { useLinkedAccounts } from '@/viewModels/settings';
+import type { LinkedAccount } from '@/models/types';
+import { colors, fonts } from '@/views/theme';
 
-export default function LinkedAccounts() {
+export default function LinkedAccountsView() {
   const { data: linkedAccounts = [] } = useLinkedAccounts();
   // Connect/disconnect isn't in the API yet, so changes stay on this screen.
   const [edited, setAccounts] = useState<LinkedAccount[]>();

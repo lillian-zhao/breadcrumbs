@@ -6,12 +6,17 @@ by Firebase (Firestore + Cloud Storage).
 
 ## What's where
 
-- src/app        - screens (Expo Router file-based routing)
-- src/components - shared UI components
-- src/data       - static mock data used by the screens
-- src/api        - the Firebase data-access layer (typed, permission-ready, tested)
-- src/hooks      - React hooks
-- src/theme.ts   - colors, fonts, spacing
+- src/app                - Expo Router routes. Each file is a one-line re-export of its
+                           view, because Expo Router requires routes to live here.
+- src/models             - data and logic with no UI: app types (types.ts), the Firebase
+                           data-access layer (api/), photo, upload, calendar and
+                           auto-crumb services, and remaining sample data (mockData.ts)
+- src/viewModels         - hooks and contexts that load and hold state for the views:
+                           data hooks by feature (users, friends, crumbs, places,
+                           settings), SessionContext, ConnectionsContext, useAsync
+- src/views              - one *View.tsx per screen
+- src/views/components   - shared components; ui/ holds the design-system pieces
+- src/views/theme.ts     - colors, fonts, spacing
 
 ## Prerequisites
 
@@ -117,8 +122,8 @@ separate toggle from "Places API (New)" (search works without it, maps do not).
 
 ## Data-access API
 
-The data layer lives in src/api. It exposes typed functions that read and write
-Firestore, with an injectable permission policy. See src/api/README.md for the
+The data layer lives in src/models/api. It exposes typed functions that read and write
+Firestore, with an injectable permission policy. See src/models/api/README.md for the
 full Firestore schema and permission rules.
 
 Available namespaces and functions (from createApi({ store })):
@@ -138,8 +143,8 @@ place. Sign-in is Firebase Auth (email/password); the app derives the Actor from
 the signed-in user automatically.
 
 ~~~ts
-import { createApi } from '@/api';
-import { firestoreStore } from '@/api/firestore-store';
+import { createApi } from '@/models/api';
+import { firestoreStore } from '@/models/api/firestore-store';
 
 const api = createApi({ store: firestoreStore });
 const profile = await api.users.get({ userId: 'alicia' }, 'alicia');

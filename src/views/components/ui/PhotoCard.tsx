@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { Photo as PhotoData } from '@/data';
-import { colors, fonts, radii } from '@/theme';
+import type { Photo as PhotoData } from '@/models/types';
+import { colors, fonts, radii } from '@/views/theme';
 
 import { Photo } from './Photo';
 

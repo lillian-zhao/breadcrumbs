@@ -1,7 +1,7 @@
 import { Image, type ImageSource } from 'expo-image';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radii } from '@/theme';
+import { colors, fonts, radii } from '@/views/theme';
 
 type Props = {
   icon: ImageSource;

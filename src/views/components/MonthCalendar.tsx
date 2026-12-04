@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { buildWeeks, isSameDay, weekdayLabels } from '@/components/calendar';
-import { colors, fonts, radii } from '@/theme';
+import { buildWeeks, isSameDay, weekdayLabels } from '@/models/calendar';
+import { colors, fonts, radii } from '@/views/theme';
 
 const columnWidths = [50, 50, 50, 50, 50, 52, 52];
 

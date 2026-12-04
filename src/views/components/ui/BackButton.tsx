@@ -2,7 +2,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radii, shadows } from '@/theme';
+import { colors, fonts, radii, shadows } from '@/views/theme';
 
 type Props = {
   label?: string;

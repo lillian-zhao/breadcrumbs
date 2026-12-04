@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Caption, Card, PageHeader, Pill, Screen, SearchField, SectionHeading, StatusMessage } from '@/components/ui';
-import { blockedUsers, type BlockedUser } from '@/data';
-import { colors, fonts } from '@/theme';
+import { Button, Caption, Card, PageHeader, Pill, Screen, SearchField, SectionHeading, StatusMessage } from '@/views/components/ui';
+import { blockedUsers } from '@/models/mockData';
+import type { BlockedUser } from '@/models/types';
+import { colors, fonts } from '@/views/theme';
 
-export default function BlockedUsers() {
+export default function BlockedUsersView() {
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState(blockedUsers);
   const [pending, setPending] = useState<BlockedUser>();

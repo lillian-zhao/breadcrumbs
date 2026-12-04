@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { buildWeeks, isSameDay, monthNames, weekdayLetters } from '@/components/calendar';
-import { colors, fonts, radii } from '@/theme';
+import { buildWeeks, isSameDay, monthNames, weekdayLetters } from '@/models/calendar';
+import { colors, fonts, radii } from '@/views/theme';
 
 type Props = {
   year: number;

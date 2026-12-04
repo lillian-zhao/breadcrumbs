@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radii, shadows } from '@/theme';
+import { colors, fonts, radii, shadows } from '@/views/theme';
 
 export type Segment<T extends string> = {
   value: T;

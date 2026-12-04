@@ -2,19 +2,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { PhotoCropper, type PhotoCropperHandle } from '@/components/PhotoCropper';
-import { Button, Caption, Card, PageHeader, Photo, Pill, Screen } from '@/components/ui';
-import { updateProfile, useCurrentUser } from '@/data';
-import { PHOTO_COMPRESSION_QUALITY, pickImageFromLibrary } from '@/lib/image-picker';
-import { addPendingPhoto } from '@/lib/pending-photos';
-import { exportImage, rotateImage, type EditableImage } from '@/lib/photo-edit';
-import { uploadPhoto } from '@/lib/upload';
+import { PhotoCropper, type PhotoCropperHandle } from '@/views/components/PhotoCropper';
+import { Button, Caption, Card, PageHeader, Photo, Pill, Screen } from '@/views/components/ui';
+import { updateProfile, useCurrentUser } from '@/viewModels/users';
+import { PHOTO_COMPRESSION_QUALITY, pickImageFromLibrary } from '@/models/image-picker';
+import { addPendingPhoto } from '@/viewModels/pending-photos';
+import { exportImage, rotateImage, type EditableImage } from '@/models/photo-edit';
+import { uploadPhoto } from '@/models/upload';
 
 type Tool = 'crop' | 'rotate';
 
 const FRAME_HEIGHT = 320;
 
-export default function EditPhoto() {
+export default function EditPhotoView() {
   const { from: fromParam } = useLocalSearchParams<{ from?: string }>();
   const fromProfile = (Array.isArray(fromParam) ? fromParam[0] : fromParam) === 'profile';
   const { data: currentUser } = useCurrentUser();

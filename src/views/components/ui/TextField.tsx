@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, fonts, radii } from '@/theme';
+import { colors, fonts, radii } from '@/views/theme';
 
 type Props = {
   label: string;

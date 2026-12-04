@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Audience } from '@/api';
-import { setCrumbAudience } from '@/data';
-import { Button, Caption, ListRow, Pill, Toggle } from '@/components/ui';
-import { colors, fonts } from '@/theme';
+import type { Audience } from '@/models/api';
+import { setCrumbAudience } from '@/viewModels/crumbs';
+import { Button, Caption, ListRow, Pill, Toggle } from '@/views/components/ui';
+import { colors, fonts } from '@/views/theme';
 
 type Props = {
   crumbId: string;

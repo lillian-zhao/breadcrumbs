@@ -2,17 +2,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { LocationMap } from '@/components/LocationMap';
-import { formatLoggedDay, parseDayParam } from '@/components/calendar';
-import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SearchField, SectionHeading } from '@/components/ui';
-import { nearbyPlaces } from '@/data';
-import { usePlaceSearch } from '@/hooks/usePlaceSearch';
-import { setPendingLocation } from '@/lib/pending-location';
-import { colors, fonts } from '@/theme';
+import { LocationMap } from '@/views/components/LocationMap';
+import { formatLoggedDay, parseDayParam } from '@/models/calendar';
+import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SearchField, SectionHeading } from '@/views/components/ui';
+import { nearbyPlaces } from '@/models/mockData';
+import { usePlaceSearch } from '@/viewModels/usePlaceSearch';
+import { setPendingLocation } from '@/viewModels/pending-location';
+import { colors, fonts } from '@/views/theme';
 
 type Suggestion = { id: string; name: string; subtitle: string; latitude?: number; longitude?: number };
 
-export default function ChooseLocation() {
+export default function ChooseLocationView() {
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const selectedDay = parseDayParam(dateParam) ?? new Date();
   const [query, setQuery] = useState('Cafe');

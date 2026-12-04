@@ -2,12 +2,14 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { toDayParam } from '@/components/calendar';
-import { YearCalendar } from '@/components/YearCalendar';
-import { Caption, IconButton, PageHeader, Pill, Screen } from '@/components/ui';
-import { countLoggedDays, currentUser, getShadedDaysByMonth, useFriendProfile, useSharedDaysByMonth } from '@/data';
+import { toDayParam } from '@/models/calendar';
+import { YearCalendar } from '@/views/components/YearCalendar';
+import { Caption, IconButton, PageHeader, Pill, Screen } from '@/views/components/ui';
+import { countLoggedDays, currentUser, getShadedDaysByMonth } from '@/models/mockData';
+import { useFriendProfile } from '@/viewModels/users';
+import { useSharedDaysByMonth } from '@/viewModels/crumbs';
 
-export default function CalendarYear() {
+export default function CalendarView() {
   const { friend: friendParam } = useLocalSearchParams<{ friend?: string }>();
   const friendId = Array.isArray(friendParam) ? friendParam[0] : friendParam;
   const { data: friendData } = useFriendProfile(friendId ?? '');

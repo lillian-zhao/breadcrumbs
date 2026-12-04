@@ -1,7 +1,7 @@
 import { Image, type ImageSource } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radii, shadows } from '@/theme';
+import { colors, fonts, radii, shadows } from '@/views/theme';
 
 export type PillTone = 'default' | 'selected' | 'outline' | 'muted' | 'toast' | 'plain';
 export type PillSize = 'tag' | 'choice' | 'chip' | 'action';

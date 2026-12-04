@@ -2,11 +2,12 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, Caption, PageHeader, Pill, PlaceCard, Screen, SearchField, SectionHeading, StatusMessage } from '@/components/ui';
-import { savedLocationRouteKey, useFriendProfile, useFriendSavedPlaces } from '@/data';
-import { colors, fonts } from '@/theme';
+import { Avatar, Caption, PageHeader, Pill, PlaceCard, Screen, SearchField, SectionHeading, StatusMessage } from '@/views/components/ui';
+import { savedLocationRouteKey, useFriendSavedPlaces } from '@/viewModels/places';
+import { useFriendProfile } from '@/viewModels/users';
+import { colors, fonts } from '@/views/theme';
 
-export default function FriendPlaces() {
+export default function FriendPlacesView() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const friendId = Array.isArray(id) ? id[0] : id;
   const { data: profile, loading: profileLoading } = useFriendProfile(friendId ?? '');

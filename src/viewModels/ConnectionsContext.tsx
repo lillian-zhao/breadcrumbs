@@ -1,11 +1,11 @@
 import { createContext, use, useCallback, useMemo, useState, type PropsWithChildren } from 'react';
-import { ConfirmationSheet } from '@/components/ConfirmationSheet';
+import { ConfirmationSheet } from '@/views/components/ConfirmationSheet';
 
-import { getCurrentUserId, useAuthUser } from '@/api/auth';
-import { api } from '@/api/client';
-import { useAsync } from '@/hooks/useAsync';
-import { resolvePhoto } from '@/data/photos';
-import type { Photo } from '@/data/types';
+import { getCurrentUserId, useAuthUser } from '@/models/api/auth';
+import { api } from '@/models/api/client';
+import { useAsync } from '@/viewModels/useAsync';
+import { resolvePhoto } from '@/models/photos';
+import type { Photo } from '@/models/types';
 
 type Connections = {
   friendIds: ReadonlySet<string>;

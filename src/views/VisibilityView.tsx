@@ -12,7 +12,7 @@ import {
   SectionHeading,
   StatusMessage,
   Toggle,
-} from '@/components/ui';
+} from '@/views/components/ui';
 
 type Visibility = 'everyone' | 'friends' | 'nobody';
 
@@ -31,7 +31,7 @@ const copy: Record<Visibility, { title: string; body: string }> = {
   },
 };
 
-export default function ProfileVisibility() {
+export default function VisibilityView() {
   const [visibility, setVisibility] = useState<Visibility>('friends');
   const [searchable, setSearchable] = useState(true);
   const [exploreMap, setExploreMap] = useState(false);

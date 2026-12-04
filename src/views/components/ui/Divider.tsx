@@ -1,6 +1,6 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors } from '@/theme';
+import { colors } from '@/views/theme';
 
 type Props = {
   tone?: 'sand' | 'toast';

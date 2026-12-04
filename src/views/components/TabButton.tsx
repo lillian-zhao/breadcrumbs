@@ -1,7 +1,7 @@
 import { Image, type ImageSource } from 'expo-image';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, layout } from '@/theme';
+import { colors, layout } from '@/views/theme';
 
 type Props = {
   icon: ImageSource;

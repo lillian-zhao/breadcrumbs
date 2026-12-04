@@ -1,8 +1,8 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui';
-import { colors, fonts } from '@/theme';
+import { Button } from '@/views/components/ui';
+import { colors, fonts } from '@/views/theme';
 
 type Props = {
   visible: boolean;

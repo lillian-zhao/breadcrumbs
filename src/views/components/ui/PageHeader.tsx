@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts } from '@/theme';
+import { colors, fonts } from '@/views/theme';
 
 import { BackButton } from './BackButton';
 import { TitleRow } from './TitleRow';

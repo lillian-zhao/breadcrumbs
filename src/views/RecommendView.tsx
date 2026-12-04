@@ -2,10 +2,10 @@ import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Caption, PageHeader, PlaceCard, Screen, SearchField, SectionHeading } from '@/components/ui';
-import { savedLocationRouteKey, useFriendsBookmarkedLocations } from '@/data';
+import { Caption, PageHeader, PlaceCard, Screen, SearchField, SectionHeading } from '@/views/components/ui';
+import { savedLocationRouteKey, useFriendsBookmarkedLocations } from '@/viewModels/places';
 
-export default function FriendRecommendations() {
+export default function RecommendView() {
   const [query, setQuery] = useState('');
   const { data: locations = [], loading, error } = useFriendsBookmarkedLocations();
 

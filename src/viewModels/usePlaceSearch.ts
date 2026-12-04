@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { searchPlaces, type PlaceSearchResult } from '@/api/places';
+import { searchPlaces, type PlaceSearchResult } from '@/models/api/places';
 
 /** Debounced Google Places search for a free-text query. */
 export function usePlaceSearch(query: string) {

@@ -6,11 +6,13 @@ import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LocationMap } from '@/components/LocationMap';
-import { Avatar, BackButton, Button, Caption, Card, Divider, HeroTitle, ListRow, Pill, Screen, SearchField, SectionHeading, SegmentedControl, Toggle } from '@/components/ui';
-import type { Preferences } from '@/api';
-import { emptyPhoto, updatePreferences, useCurrentUser, usePreferences } from '@/data';
-import { usePlaceSearch } from '@/hooks/usePlaceSearch';
+import { LocationMap } from '@/views/components/LocationMap';
+import { Avatar, BackButton, Button, Caption, Card, Divider, HeroTitle, ListRow, Pill, Screen, SearchField, SectionHeading, SegmentedControl, Toggle } from '@/views/components/ui';
+import type { Preferences } from '@/models/api';
+import { emptyPhoto } from '@/models/photos';
+import { updatePreferences, usePreferences } from '@/viewModels/settings';
+import { useCurrentUser } from '@/viewModels/users';
+import { usePlaceSearch } from '@/viewModels/usePlaceSearch';
 import {
   defaultAutoCrumbConfig,
   getAutoCrumbConfig,
@@ -19,9 +21,9 @@ import {
   stopAutoCrumbTracking,
   updateAutoCrumbConfig,
   type AutoCrumbZone,
-} from '@/lib/auto-crumbs';
-import { colors, fonts, shadows } from '@/theme';
-import { useSession } from '@/session';
+} from '@/models/auto-crumbs';
+import { colors, fonts, shadows } from '@/views/theme';
+import { useSession } from '@/viewModels/SessionContext';
 
 type SettingsTab = 'general' | 'sharing' | 'auto';
 type ZoneLocation = { name: string; latitude: number; longitude: number };
@@ -33,7 +35,7 @@ const toggles: { key: 'notifications' | 'locationServices' | 'weeklyEmail' | 'da
   { key: 'darkMode', title: 'dark mode', subtitle: 'easier on the eyes at night' },
 ];
 
-export default function Settings() {
+export default function SettingsView() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<SettingsTab>('general');
   const { data: currentUser } = useCurrentUser();

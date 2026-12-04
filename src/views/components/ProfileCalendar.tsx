@@ -1,10 +1,10 @@
 import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { MonthCalendar } from '@/components/MonthCalendar';
-import { IconButton, SegmentedControl } from '@/components/ui';
-import { currentUser } from '@/data';
-import { colors, fonts } from '@/theme';
+import { MonthCalendar } from '@/views/components/MonthCalendar';
+import { IconButton, SegmentedControl } from '@/views/components/ui';
+import { currentUser } from '@/models/mockData';
+import { colors, fonts } from '@/views/theme';
 
 type CalendarScale = 'month' | 'year';
 

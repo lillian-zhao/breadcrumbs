@@ -11,9 +11,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { refreshAll } from '@/hooks/refresh';
-import { useScreenTop } from '@/hooks/useScreenTop';
-import { colors, layout } from '@/theme';
+import { refreshAll } from '@/viewModels/refresh';
+import { useScreenTop } from '@/views/components/ui/useScreenTop';
+import { colors, layout } from '@/views/theme';
 
 type Props = {
   children: ReactNode;

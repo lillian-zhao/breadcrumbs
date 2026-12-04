@@ -3,9 +3,9 @@ import { Image, type ImageRef } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useFriendsMapCrumbs, useMyCrumbs } from '@/data';
-import type { FriendMapCrumb, MapCrumb } from '@/data';
-import { colors, fonts } from '@/theme';
+import { useFriendsMapCrumbs, useMyCrumbs } from '@/viewModels/crumbs';
+import type { FriendMapCrumb, MapCrumb } from '@/viewModels/crumbs';
+import { colors, fonts } from '@/views/theme';
 
 type Variant = 'mine' | 'friends' | 'all' | 'friend';
 

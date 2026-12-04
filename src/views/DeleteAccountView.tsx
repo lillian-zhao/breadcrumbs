@@ -4,12 +4,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Image } from 'expo-image';
 
-import { Avatar, Button, Caption, ListRow, Screen, SectionHeading, StatusMessage, TextField } from '@/components/ui';
-import { emptyPhoto, useCurrentUser } from '@/data';
-import { useSession } from '@/session';
-import { colors, fonts } from '@/theme';
+import { Avatar, Button, Caption, ListRow, Screen, SectionHeading, StatusMessage, TextField } from '@/views/components/ui';
+import { emptyPhoto } from '@/models/photos';
+import { useCurrentUser } from '@/viewModels/users';
+import { useSession } from '@/viewModels/SessionContext';
+import { colors, fonts } from '@/views/theme';
 
-export default function DeleteAccount() {
+export default function DeleteAccountView() {
   const { signOut } = useSession();
   const { data: currentUser, loading } = useCurrentUser();
   const [confirmation, setConfirmation] = useState('');

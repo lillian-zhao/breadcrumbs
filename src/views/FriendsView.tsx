@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useMemo, useState, type PropsWithChildren } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useConnections, useUnfriendConfirmation } from '@/connections';
+import { useConnections, useUnfriendConfirmation } from '@/viewModels/ConnectionsContext';
 import {
   Button,
   Divider,
@@ -10,9 +10,11 @@ import {
   Screen,
   SearchField,
   TitleRow,
-} from '@/components/ui';
-import { friendsOfFriends, getPerson, mutualLabel, useFriends, usePeopleSearch } from '@/data';
-import { colors, fonts } from '@/theme';
+} from '@/views/components/ui';
+import { friendsOfFriends, getPerson, mutualLabel } from '@/models/mockData';
+import { useFriends } from '@/viewModels/friends';
+import { usePeopleSearch } from '@/viewModels/users';
+import { colors, fonts } from '@/views/theme';
 
 function matchesFriend(friend: { name: string; handle: string }, query: string) {
   const needle = query.trim().toLowerCase();
@@ -43,7 +45,7 @@ function CollapsibleSection({ label, count, expanded, onToggle, children }: Prop
   );
 }
 
-export default function Friends() {
+export default function FriendsView() {
   const { data: friends = [], loading: friendsLoading, reload: reloadFriends } = useFriends();
   const [query, setQuery] = useState('');
   const [searchType, setSearchType] = useState<'people' | 'friends'>('people');

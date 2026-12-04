@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { Photo as PhotoData } from '@/data';
-import { colors, fonts } from '@/theme';
+import type { Photo as PhotoData } from '@/models/types';
+import { colors, fonts } from '@/views/theme';
 
 import { Photo } from './Photo';
 

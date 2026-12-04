@@ -50,7 +50,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "test:integration": "RUN_FIREBASE_INTEGRATION=1 jest --runInBand src/api/__tests__/firebase.integration.test.ts"
+    "test:integration": "RUN_FIREBASE_INTEGRATION=1 jest --runInBand src/models/api/__tests__/firebase.integration.test.ts"
   },
   "private": true
 }

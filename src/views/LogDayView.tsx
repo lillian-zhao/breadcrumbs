@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatLoggedDay, isSameDay, parseDayParam, toDayParam } from '@/components/calendar';
-import { CrumbVisibilityControl } from '@/components/CrumbVisibilityControl';
-import { Button, Caption, Card, ListRow, PageHeader, Photo, Screen, SectionHeading } from '@/components/ui';
-import { useCurrentUser, useDayLog } from '@/data';
-import type { Stop } from '@/data';
-import { colors, fonts } from '@/theme';
+import { formatLoggedDay, isSameDay, parseDayParam, toDayParam } from '@/models/calendar';
+import { CrumbVisibilityControl } from '@/views/components/CrumbVisibilityControl';
+import { Button, Caption, Card, ListRow, PageHeader, Photo, Screen, SectionHeading } from '@/views/components/ui';
+import { useCurrentUser } from '@/viewModels/users';
+import { useDayLog } from '@/viewModels/crumbs';
+import type { Stop } from '@/models/types';
+import { colors, fonts } from '@/views/theme';
 
 function stopDetail(stop: Stop) {
   const parts = [stop.city];
@@ -14,7 +15,7 @@ function stopDetail(stop: Stop) {
   return parts.join(' · ');
 }
 
-export default function LogDay() {
+export default function LogDayView() {
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const date = parseDayParam(dateParam) ?? new Date();
   const { data: currentUser } = useCurrentUser();

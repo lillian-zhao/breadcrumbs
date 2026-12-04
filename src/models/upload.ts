@@ -1,9 +1,9 @@
 import { File } from 'expo-file-system';
 import { fetch as expoFetch } from 'expo/fetch';
 
-import { getCurrentUserId } from '@/api/auth';
-import { api } from '@/api/client';
-import { auth, storage } from '@/api/firebase';
+import { getCurrentUserId } from '@/models/api/auth';
+import { api } from '@/models/api/client';
+import { auth, storage } from '@/models/api/firebase';
 
 const EXTENSION: Record<string, string> = {
   'image/jpeg': 'jpg',

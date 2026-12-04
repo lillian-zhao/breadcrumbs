@@ -1,6 +1,6 @@
 import { getDownloadURL, ref } from 'firebase/storage';
 
-import { storage } from '@/api/firebase';
+import { storage } from '@/models/api/firebase';
 
 import type { Photo } from './types';
 

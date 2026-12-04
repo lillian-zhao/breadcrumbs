@@ -1,10 +1,10 @@
 import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Caption, Screen, TitleRow } from '@/components/ui';
-import { colors, fonts } from '@/theme';
+import { Button, Caption, Screen, TitleRow } from '@/views/components/ui';
+import { colors, fonts } from '@/views/theme';
 
-export default function AccountDeleted() {
+export default function AccountDeletedView() {
   return (
     <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} withTabBar={false}>
       <View style={styles.header}>

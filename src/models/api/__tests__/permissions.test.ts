@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { defaultPolicy } from '@/api/permissions';
-import type { Actor } from '@/api/permissions';
+import { defaultPolicy } from '@/models/api/permissions';
+import type { Actor } from '@/models/api/permissions';
 
 const alicia: Actor = { userId: 'alicia' };
 

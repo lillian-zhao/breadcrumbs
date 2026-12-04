@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { formatLoggedDay } from '@/components/calendar';
-import { Button, Caption, Card, ListRow, PageHeader, Screen, SectionHeading, StatusMessage } from '@/components/ui';
+import { formatLoggedDay } from '@/models/calendar';
+import { Button, Caption, Card, ListRow, PageHeader, Screen, SectionHeading, StatusMessage } from '@/views/components/ui';
 
 type Props = {
   date: Date;

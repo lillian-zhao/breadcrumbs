@@ -2,14 +2,16 @@ import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Caption, PageHeader, Pill, PlaceCard, Screen, SearchField, SectionHeading } from '@/components/ui';
-import { DayMap } from '@/components/DayMap';
-import { removeSavedPlace, savedLocationRouteKey, useBookmarkedLocations, useCurrentUser, type MapCrumb } from '@/data';
-import { colors } from '@/theme';
+import { Caption, PageHeader, Pill, PlaceCard, Screen, SearchField, SectionHeading } from '@/views/components/ui';
+import { DayMap } from '@/views/components/DayMap';
+import { removeSavedPlace, savedLocationRouteKey, useBookmarkedLocations } from '@/viewModels/places';
+import { useCurrentUser } from '@/viewModels/users';
+import type { MapCrumb } from '@/viewModels/crumbs';
+import { colors } from '@/views/theme';
 
 type CollectionView = 'list' | 'map';
 
-export default function SavedSpots() {
+export default function SavedSpotsView() {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<CollectionView>('list');
   const { data: currentUser } = useCurrentUser();

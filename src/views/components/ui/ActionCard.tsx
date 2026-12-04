@@ -2,7 +2,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fonts, radii } from '@/theme';
+import { colors, fonts, radii } from '@/views/theme';
 
 type Props = {
   icon: ImageSource;
