@@ -114,6 +114,46 @@ describe('users.update', () => {
   });
 });
 
+describe('users.onboarding', () => {
+  it('treats an existing account with no flag as already finished', async () => {
+    const api = createApi({ store: baseStore() });
+    await expect(api.users.onboardingStatus(alicia)).resolves.toBe('done');
+  });
+
+  it('reports a new account as needing the tour', async () => {
+    const api = createApi({ store: new MemoryStore().user('alicia', { onboardingComplete: false }) });
+    await expect(api.users.onboardingStatus(alicia)).resolves.toBe('needed');
+  });
+
+  it('returns missing until the profile document exists', async () => {
+    const api = createApi({ store: new MemoryStore() });
+    await expect(api.users.onboardingStatus(alicia)).resolves.toBe('missing');
+  });
+
+  it('finishes the tour for the signed-in account only', async () => {
+    const store = new MemoryStore()
+      .user('alicia', { onboardingComplete: false })
+      .user('lillian', { onboardingComplete: false });
+    const api = createApi({ store });
+
+    await api.users.finishOnboarding(alicia);
+
+    expect((await store.getUser('alicia'))?.onboardingComplete).toBe(true);
+    expect((await store.getUser('lillian'))?.onboardingComplete).toBe(false);
+    await expect(api.users.onboardingStatus(alicia)).resolves.toBe('done');
+  });
+
+  it('can show the tour again after it was finished', async () => {
+    const store = new MemoryStore().user('alicia', { onboardingComplete: true });
+    const api = createApi({ store });
+
+    await api.users.resetOnboarding(alicia);
+
+    expect((await store.getUser('alicia'))?.onboardingComplete).toBe(false);
+    await expect(api.users.onboardingStatus(alicia)).resolves.toBe('needed');
+  });
+});
+
 describe('users.search', () => {
   it('finds users by name/handle/bio and excludes the actor', async () => {
     const s = baseStore().user('priya', { name: 'Priya', handle: '@priya', bio: 'Clay dust' });

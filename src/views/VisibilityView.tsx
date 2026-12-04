@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { TourAnchor } from '@/views/components/TourOverlay';
 import {
   Button,
   Caption,
@@ -46,6 +47,7 @@ export default function VisibilityView() {
       />
 
       <View style={styles.content}>
+        <TourAnchor id="tour-visibility" style={styles.tourChoices}>
         <SectionHeading label="profile visibility" fontSize={19} ruleOpacity={0.6} />
         <View style={styles.pills}>
           <Pill
@@ -73,6 +75,7 @@ export default function VisibilityView() {
           title={copy[visibility].title}
           body={copy[visibility].body}
         />
+        </TourAnchor>
 
         <SectionHeading label="discovery" fontSize={19} ruleOpacity={0.6} />
         <ListRow
@@ -113,6 +116,9 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   content: {
+    gap: 22,
+  },
+  tourChoices: {
     gap: 22,
   },
   pills: {

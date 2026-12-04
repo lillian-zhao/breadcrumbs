@@ -86,7 +86,7 @@ export default function SignInView() {
 
         <Text style={[styles.welcome, compact && styles.compactWelcome]}>{mode === 'signup' ? 'Join Crumbs.' : 'Welcome back.'}</Text>
         <Text style={styles.memories}>
-          {mode === 'signup' ? 'Make an account to start your trail.' : 'Your memories are right where you left them.'}
+          {mode === 'signup' ? 'Make an account and we’ll show you around.' : 'Your memories are right where you left them.'}
         </Text>
 
         {mode === 'signup' && (

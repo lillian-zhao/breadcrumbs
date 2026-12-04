@@ -39,6 +39,7 @@ export class MemoryStore implements DataStore {
       bio: data.bio ?? '',
       avatarPath: data.avatarPath ?? null,
       email: data.email ?? null,
+      onboardingComplete: data.onboardingComplete,
     });
     return this;
   }
