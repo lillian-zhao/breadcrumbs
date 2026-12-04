@@ -16,7 +16,7 @@ type Props = {
 export function ActionCard({ icon, title, subtitle, color, href }: Props) {
   return (
     <Pressable
-      style={[styles.card, { backgroundColor: color }]}
+      style={({ pressed }) => [styles.card, { backgroundColor: color }, pressed && styles.pressed]}
       onPress={href ? () => router.push(href) : undefined}
       accessibilityRole="button"
     >
@@ -34,6 +34,10 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 6,
     borderRadius: radii.control,
+  },
+  pressed: {
+    transform: [{ scale: 0.97 }],
+    opacity: 0.92,
   },
   icon: {
     width: 24,

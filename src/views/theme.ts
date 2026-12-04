@@ -24,6 +24,7 @@ export const mapColors = {
   block: '#d9d1ba',
   street: '#d6ceb8',
   park: '#b8c9a3',
+  water: '#c5d2cc',
   label: colors.caption,
   parkLabel: '#667952',
 } as const;

@@ -62,7 +62,11 @@ export function ListRow({
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={rowStyle} accessibilityRole="button">
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [rowStyle, pressed && styles.pressed]}
+        accessibilityRole="button"
+      >
         {body}
       </Pressable>
     );
@@ -76,6 +80,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderBottomWidth: 1,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   compactRow: {
     paddingBottom: 12,

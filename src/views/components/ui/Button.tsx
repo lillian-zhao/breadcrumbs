@@ -44,6 +44,7 @@ export function Button({
         isPrimary ? styles.primary : styles.secondary,
         fill && styles.fill,
         (pressed || disabled) && styles.dimmed,
+        pressed && !disabled && styles.pressed,
         style,
       ]}
       accessibilityRole="button"
@@ -97,6 +98,9 @@ const styles = StyleSheet.create({
   },
   dimmed: {
     opacity: 0.8,
+  },
+  pressed: {
+    transform: [{ scale: 0.98 }],
   },
   label: {
     // Long labels shrink with "…" instead of wrapping, and stay centered in the button.

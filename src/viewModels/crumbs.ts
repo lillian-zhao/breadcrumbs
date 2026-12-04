@@ -1,5 +1,5 @@
 import { api } from '@/models/api/client';
-import { resolvePhoto, resolvePhotos } from '@/models/photos';
+import { emptyPhoto, resolvePhoto, resolvePhotos } from '@/models/photos';
 import type { Audience, DayLog, Friend, Photo, Stop } from '@/models/types';
 
 import { currentActor, dateKey, resolveStop, useCurrentUserId } from './shared';
@@ -12,6 +12,7 @@ export type MapCrumb = {
   latitude: number;
   longitude: number;
   visitedAt: Date;
+  photo?: Photo;
 };
 
 export type PinDetails = {
@@ -20,7 +21,7 @@ export type PinDetails = {
   stops: Stop[];
 };
 
-export type FriendMapCrumb = MapCrumb & { friendId: string; friendName: string };
+export type FriendMapCrumb = MapCrumb & { friendId: string; friendName: string; avatar: Photo };
 
 export type WeeklyCrumb = Omit<MapCrumb, 'latitude' | 'longitude'> & {
   latitude: number | null;
@@ -122,17 +123,25 @@ export function useMyCrumbs(enabled = true) {
   const userId = useCurrentUserId();
   return useAsync(async (): Promise<MapCrumb[]> => {
     if (!enabled) return [];
-    const crumbs = await api.crumbs.list(currentActor(), userId);
-    return crumbs
+    const actor = currentActor();
+    const crumbs = await api.crumbs.list(actor, userId);
+    const located = crumbs
       .filter((c) => c.latitude != null && c.longitude != null)
-      .sort((a, b) => b.visitedAt.getTime() - a.visitedAt.getTime())
-      .map((c) => ({
+      .sort((a, b) => b.visitedAt.getTime() - a.visitedAt.getTime());
+    const keys = [...new Set(located.map((crumb) => dateKey(crumb.visitedAt)))];
+    const days = await Promise.all(keys.map((key) => api.crumbs.day(actor, userId, key)));
+    const photoByCrumb = new Map<string, Photo>();
+    await Promise.all(days.flatMap((day) => (day?.stops ?? []).map(async (stop) => {
+      if (stop.photo) photoByCrumb.set(stop.id, await resolvePhoto(stop.photo.storagePath));
+    })));
+    return located.map((c) => ({
         id: c.id,
         placeName: c.placeName,
         city: c.city,
         latitude: c.latitude as number,
         longitude: c.longitude as number,
         visitedAt: c.visitedAt,
+        photo: photoByCrumb.get(c.id) ?? emptyPhoto,
       }));
   }, [userId, enabled]);
 }
@@ -144,8 +153,18 @@ export function useFriendsMapCrumbs(friendId?: string, enabled = true) {
     if (!userId || !enabled) return [];
     const actor = currentActor();
     const friends = friendId
-      ? [{ id: friendId, name: (await api.users.get(actor, friendId))?.profile.name ?? friendId }]
-      : await api.friends.list(actor, userId);
+      ? await (async () => {
+          const profile = (await api.users.get(actor, friendId))?.profile;
+          return [{ id: friendId, name: profile?.name ?? friendId, avatarPath: profile?.avatarPath ?? null }];
+        })()
+      : (await api.friends.list(actor, userId)).map((friend) => ({
+          id: friend.id,
+          name: friend.name,
+          avatarPath: friend.avatarPath,
+        }));
+    const avatars = new Map(
+      await Promise.all(friends.map(async (friend) => [friend.id, await resolvePhoto(friend.avatarPath)] as const)),
+    );
     const rows = await Promise.all(
       friends.map(async (friend) =>
         (await api.crumbs.list(actor, friend.id))
@@ -154,6 +173,7 @@ export function useFriendsMapCrumbs(friendId?: string, enabled = true) {
             id: crumb.id,
             friendId: friend.id,
             friendName: friend.name,
+            avatar: avatars.get(friend.id) ?? emptyPhoto,
             placeName: crumb.placeName,
             city: crumb.city,
             latitude: crumb.latitude as number,

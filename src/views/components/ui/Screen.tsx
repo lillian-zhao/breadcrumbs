@@ -1,5 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState, type ReactNode } from 'react';
 import {
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
@@ -12,9 +15,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { refreshAll } from '@/viewModels/refresh';
-import { useKeyboardVisible } from '@/viewModels/useKeyboardVisible';
-import { useScreenTop } from '@/views/components/ui/useScreenTop';
+import { useSession } from '@/viewModels/SessionContext';
 import { colors, layout } from '@/views/theme';
+
+import { useScreenTop } from './useScreenTop';
 
 type Props = {
   children: ReactNode;
@@ -50,10 +54,30 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const paddingTop = edge === 'statusBar' ? statusBarTop : insets.top + topOffset;
   const paddingBottom = withTabBar ? layout.tabBarClearance : Math.max(insets.bottom, 28);
-  const keyboardVisible = useKeyboardVisible();
-  // The keyboard covers the tab bar, so the footer only needs a small gap above the keyboard.
-  const footerPaddingBottom = keyboardVisible ? 12 : paddingBottom;
   const [refreshing, setRefreshing] = useState(false);
+  const { onboarding } = useSession();
+  const enter = useState(() => new Animated.Value(onboarding === 'needed' ? 1 : 0))[0];
+
+  useFocusEffect(
+    useCallback(() => {
+      if (onboarding === 'needed') {
+        enter.setValue(1);
+        return;
+      }
+      enter.setValue(0);
+      Animated.timing(enter, {
+        toValue: 1,
+        duration: 340,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    }, [enter, onboarding]),
+  );
+
+  const arrive = {
+    opacity: enter,
+    transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -93,18 +117,20 @@ export function Screen({
           ) : undefined
         }
       >
-        {children}
+        <Animated.View style={arrive}>{children}</Animated.View>
       </ScrollView>
       {footer ? (
-        <FooterContainer
-          style={[
-            styles.footer,
-            { paddingHorizontal, paddingBottom: footerPaddingBottom },
-            contentWidth !== undefined && { width: '100%', maxWidth: contentWidth, alignSelf: 'center' },
-          ]}
-        >
-          {footer}
-        </FooterContainer>
+        <Animated.View style={arrive}>
+          <FooterContainer
+            style={[
+              styles.footer,
+              { paddingHorizontal, paddingBottom },
+              contentWidth !== undefined && { width: '100%', maxWidth: contentWidth, alignSelf: 'center' },
+            ]}
+          >
+            {footer}
+          </FooterContainer>
+        </Animated.View>
       ) : null}
     </KeyboardAvoidingView>
   );

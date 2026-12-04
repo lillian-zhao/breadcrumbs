@@ -12,7 +12,9 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Animated,
   BackHandler,
+  Easing,
   Pressable,
   StyleSheet,
   Text,
@@ -28,21 +30,22 @@ import { useSession } from '@/viewModels/SessionContext';
 import { colors, fonts } from '@/views/theme';
 
 import { Image } from 'expo-image';
+import Svg, { Path } from 'react-native-svg';
 
 type Rect = { x: number; y: number; width: number; height: number };
 
 type TourStep = {
+  id: string;
   href: string;
   title: string;
   body: string;
   kicker: string;
-  next: string;
   skip: string | null;
   target: string;
   /** Where the coach card sits relative to the spotlight. */
   place: 'below' | 'above';
-  /** Pointer offset from the card’s left edge. */
-  pointer: number;
+  /** Corner radius of the control being highlighted. */
+  radius: number;
 };
 
 const ink = '#3b2a1a';
@@ -55,58 +58,146 @@ const scrim = 'rgba(51, 35, 22, 0.4)';
 
 const steps: TourStep[] = [
   {
+    id: 'tab-home',
+    href: '/',
+    target: 'tab-home',
+    place: 'above',
+    radius: 12,
+    kicker: 'HOME',
+    title: 'Home',
+    body: 'Tap Home in the bar below. This is where your day starts.',
+    skip: 'Skip tour',
+  },
+  {
+    id: 'home-note',
     href: '/',
     target: 'home-note',
     place: 'below',
-    pointer: 47,
-    kicker: '1 of 5  ·  HOME',
+    radius: 14,
+    kicker: 'HOME',
     title: 'Start here each day',
-    body: 'Home is where your day starts. Tap “note today’s crumb!” to leave your first stop.',
-    next: 'Leave a crumb',
+    body: 'Tap the highlighted “note today’s crumb!” button.',
     skip: 'Skip tour',
   },
   {
+    id: 'crumb-place',
     href: '/tour-crumb',
-    target: 'tour-crumb-form',
+    target: 'tour-crumb-place',
     place: 'below',
-    pointer: 46,
-    kicker: '2 of 5  ·  ADD A CRUMB',
-    title: 'Place, photo, and note',
-    body: 'Pick a place, add a photo, and write a note. A crumb is Only me by default. Choose Friends to share just this stop.',
-    next: 'See the map',
+    radius: 16,
+    kicker: 'ADD A CRUMB',
+    title: 'Add a location',
+    body: 'Tap the place. A crumb starts with where you were, like a café or a park. Nothing in this practice crumb is saved.',
     skip: 'Skip tour',
   },
   {
+    id: 'crumb-photo',
+    href: '/tour-crumb',
+    target: 'tour-crumb-photo',
+    place: 'below',
+    radius: 16,
+    kicker: 'ADD A CRUMB',
+    title: 'Add a photo',
+    body: 'Tap the photo row. Add one picture of that little moment.',
+    skip: 'Skip tour',
+  },
+  {
+    id: 'crumb-note',
+    href: '/tour-crumb',
+    target: 'tour-crumb-note',
+    place: 'above',
+    radius: 16,
+    kicker: 'ADD A CRUMB',
+    title: 'Add a note',
+    body: 'Tap the note. Write a line about what you want to remember.',
+    skip: 'Skip tour',
+  },
+  {
+    id: 'crumb-audience',
+    href: '/tour-crumb',
+    target: 'tour-crumb-audience',
+    place: 'above',
+    radius: 16,
+    kicker: 'ADD A CRUMB',
+    title: 'Choose who can see it',
+    body: 'Tap the choices. Only me is the default. Friends shares only this stop.',
+    skip: 'Skip tour',
+  },
+  {
+    id: 'tab-map',
+    href: '/tour-crumb',
+    target: 'tab-map',
+    place: 'above',
+    radius: 12,
+    kicker: 'MAP',
+    title: 'Open the map',
+    body: 'Tap Map in the bar below.',
+    skip: 'Skip tour',
+  },
+  {
+    id: 'map',
     href: '/map',
     target: 'tour-map',
     place: 'below',
-    pointer: 220,
-    kicker: '3 of 5  ·  MAP',
+    radius: 12,
+    kicker: 'MAP',
     title: 'See where you’ve been',
-    body: 'Your saved stops show up here. Private days stay off the map.',
-    next: 'Next: profile',
+    body: 'Tap the highlighted map. Private days stay off it.',
     skip: 'Skip tour',
   },
   {
-    href: '/edit-profile',
-    target: 'profile-photo',
+    id: 'tab-people',
+    href: '/map',
+    target: 'tab-friends',
+    place: 'above',
+    radius: 12,
+    kicker: 'PEOPLE',
+    title: 'Friends',
+    body: 'Tap People in the bar below. This is where you can see your friends and their crumbs.',
+    skip: 'Skip tour',
+  },
+  {
+    id: 'tab-profile',
+    href: '/friends',
+    target: 'tab-profile',
+    place: 'above',
+    radius: 12,
+    kicker: 'PROFILE',
+    title: 'Your profile',
+    body: 'Tap Profile in the bar below.',
+    skip: 'Skip tour',
+  },
+  {
+    id: 'profile-avatar',
+    href: '/profile',
+    target: 'profile-avatar',
     place: 'below',
-    pointer: 160,
-    kicker: '4 of 5  ·  PROFILE  /  OPTIONAL',
+    radius: 58,
+    kicker: 'PROFILE  /  OPTIONAL',
     title: 'Add a profile photo',
-    body: 'Use “Change profile photo” in this editor, or leave it for another day.',
-    next: 'Next: privacy',
+    body: 'Tap your photo.',
     skip: 'Skip setup',
   },
   {
+    id: 'profile-photo',
+    href: '/edit-profile',
+    target: 'profile-photo',
+    place: 'below',
+    radius: 16,
+    kicker: 'PROFILE  /  OPTIONAL',
+    title: 'Change your photo',
+    body: 'Tap the highlighted photo. You can add one later.',
+    skip: 'Skip setup',
+  },
+  {
+    id: 'privacy',
     href: '/visibility',
     target: 'tour-visibility',
     place: 'above',
-    pointer: 51,
-    kicker: '5 of 5  ·  PRIVACY  /  OPTIONAL',
+    radius: 16,
+    kicker: 'PRIVACY  /  OPTIONAL',
     title: 'Choose who can find you',
-    body: 'Choose Everyone (Public), Friends only, or Only me. This never changes who can see a private crumb.',
-    next: 'Finish tour',
+    body: 'Tap the highlighted choices to finish. This never changes who can see a private crumb.',
     skip: null,
   },
 ];
@@ -156,35 +247,67 @@ export function TourProvider({ children }: PropsWithChildren) {
 }
 
 /** Wraps a real control so the tour can leave a bright hole around it. */
-export function TourAnchor({ id, children, style }: { id: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function TourAnchor({
+  id,
+  children,
+  style,
+  persistent = false,
+}: {
+  id: string;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** Keep measuring while other screens are open. Used for the tab bar. */
+  persistent?: boolean;
+}) {
   const api = use(TourApiContext);
   const { onboarding } = useSession();
   const hostRef = useRef<HostInstance | null>(null);
 
   const measure = useCallback(() => {
     if (onboarding !== 'needed') return;
-    hostRef.current?.measureInWindow((x, y, width, height) => {
-      if (width < 1 || height < 1) return;
-      api?.register(id, {
-        x: Math.round(x),
-        y: Math.round(y),
-        width: Math.round(width),
-        height: Math.round(height),
+    requestAnimationFrame(() => {
+      hostRef.current?.measureInWindow((x, y, width, height) => {
+        if (width < 1 || height < 1) return;
+        api?.register(id, {
+          x: Math.round(x),
+          y: Math.round(y),
+          width: Math.round(width),
+          height: Math.round(height),
+        });
       });
     });
   }, [api, id, onboarding]);
 
+  useEffect(() => {
+    if (!persistent || onboarding !== 'needed') return undefined;
+    let cancelled = false;
+    const timers = [0, 60, 180, 400, 800].map((delay) =>
+      setTimeout(() => {
+        if (!cancelled) measure();
+      }, delay),
+    );
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+      api?.unregister(id);
+    };
+  }, [api, id, measure, onboarding, persistent]);
+
   useFocusEffect(
     useCallback(() => {
-      if (onboarding !== 'needed') return undefined;
-      const frame = requestAnimationFrame(measure);
-      const timer = setTimeout(measure, 400);
+      if (persistent || onboarding !== 'needed') return undefined;
+      let cancelled = false;
+      const timers = [0, 60, 180, 400, 800].map((delay) =>
+        setTimeout(() => {
+          if (!cancelled) measure();
+        }, delay),
+      );
       return () => {
-        cancelAnimationFrame(frame);
-        clearTimeout(timer);
+        cancelled = true;
+        timers.forEach(clearTimeout);
         api?.unregister(id);
       };
-    }, [api, id, measure, onboarding]),
+    }, [api, id, measure, onboarding, persistent]),
   );
 
   return (
@@ -249,9 +372,64 @@ function Progress({ index }: { index: number }) {
   return (
     <View style={styles.progress}>
       {steps.map((step, dot) => (
-        <View key={step.href} style={dot === index ? styles.progressActive : styles.progressDot} />
+        <View key={step.id} style={dot === index ? styles.progressActive : styles.progressDot} />
       ))}
     </View>
+  );
+}
+
+function scrimPath(width: number, height: number, spot: Rect, radius: number) {
+  const r = Math.max(0, Math.min(radius, spot.width / 2, spot.height / 2));
+  const right = spot.x + spot.width;
+  const bottom = spot.y + spot.height;
+  return [
+    `M0 0 H${width} V${height} H0 Z`,
+    `M${spot.x + r} ${spot.y}`,
+    `H${right - r}`,
+    `A${r} ${r} 0 0 1 ${right} ${spot.y + r}`,
+    `V${bottom - r}`,
+    `A${r} ${r} 0 0 1 ${right - r} ${bottom}`,
+    `H${spot.x + r}`,
+    `A${r} ${r} 0 0 1 ${spot.x} ${bottom - r}`,
+    `V${spot.y + r}`,
+    `A${r} ${r} 0 0 1 ${spot.x + r} ${spot.y}`,
+    'Z',
+  ].join(' ');
+}
+
+function TapRing({ spot, radius }: { spot: Rect; radius: number }) {
+  const [pulse] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 0] });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.pulse,
+        {
+          top: spot.y,
+          left: spot.x,
+          width: spot.width,
+          height: spot.height,
+          borderRadius: radius,
+          opacity,
+          transform: [{ scale }],
+        },
+      ]}
+    />
   );
 }
 
@@ -265,23 +443,44 @@ export function TourOverlay({ goToTab }: { goToTab: (href: string) => void }) {
   const [step, setStep] = useState(0);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string>();
-  const [cardHeight, setCardHeight] = useState(210);
+  const [cardHeight, setCardHeight] = useState(180);
+  const [frame, setFrame] = useState({ x: 0, y: 0 });
+  const [overlayBox, setOverlayBox] = useState({ width: 0, height: 0 });
   const stepRef = useRef(0);
   const phaseRef = useRef<'welcome' | 'tour'>('welcome');
+  const overlayRef = useRef<HostInstance | null>(null);
+
+  const measureFrame = useCallback(() => {
+    overlayRef.current?.measureInWindow((x, y) => {
+      const next = { x: Math.round(x), y: Math.round(y) };
+      setFrame((current) => (current.x === next.x && current.y === next.y ? current : next));
+    });
+  }, []);
 
   const current = steps[step];
   const hole = phase === 'tour' && current.target ? targets[current.target] : undefined;
-  const pad = 6;
-  const spot = hole
-    ? { x: hole.x - pad, y: hole.y - pad, width: hole.width + pad * 2, height: hole.height + pad * 2 }
-    : null;
-  const maxCardTop = window.height - insets.bottom - cardHeight - 12;
+  const pad = 4;
+  const tabHeight = 52 + Math.max(insets.bottom, 4);
+  const spot = (() => {
+    if (!hole) return null;
+    const next = {
+      x: hole.x - frame.x - pad,
+      y: hole.y - frame.y - pad,
+      width: hole.width + pad * 2,
+      height: hole.height + pad * 2,
+    };
+    const maxBottom = window.height - frame.y - tabHeight;
+    if (next.y < maxBottom && next.y + next.height > maxBottom) {
+      next.height = Math.max(48, maxBottom - next.y);
+    }
+    return next;
+  })();
+  const maxCardTop = window.height - frame.y - insets.bottom - cardHeight - 12;
   const cardTop = !spot
     ? Math.max(insets.top + 12, maxCardTop)
     : current.place === 'above'
       ? Math.max(insets.top + 8, spot.y - cardHeight - 16)
       : Math.min(spot.y + spot.height + 16, maxCardTop);
-  const pointerTop = current.place === 'above' ? cardTop + cardHeight - 8 : cardTop - 8;
 
   const show = useCallback(
     (href: string) => {
@@ -308,6 +507,12 @@ export function TourOverlay({ goToTab }: { goToTab: (href: string) => void }) {
     },
     [show],
   );
+
+  useEffect(() => {
+    if (phase !== 'tour') return undefined;
+    const frameId = requestAnimationFrame(measureFrame);
+    return () => cancelAnimationFrame(frameId);
+  }, [measureFrame, phase, step, targets]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -339,6 +544,13 @@ export function TourOverlay({ goToTab }: { goToTab: (href: string) => void }) {
 
   const ready = pathname === current.href;
   const last = step === steps.length - 1;
+  const ringRadius = Math.max(current.radius, 12);
+
+  const advance = () => {
+    if (!ready || finishing || !spot) return;
+    if (last) finish();
+    else move(step + 1);
+  };
 
   if (phase === 'welcome') {
     return (
@@ -349,44 +561,50 @@ export function TourOverlay({ goToTab }: { goToTab: (href: string) => void }) {
   }
 
   return (
-    <View style={styles.overlay} accessibilityViewIsModal>
+    <View
+      ref={overlayRef}
+      onLayout={(event) => {
+        measureFrame();
+        const { width, height } = event.nativeEvent.layout;
+        setOverlayBox((current) => (current.width === width && current.height === height ? current : { width, height }));
+      }}
+      style={styles.overlay}
+      pointerEvents="box-none"
+    >
+      {spot && overlayBox.width > 0 ? (
+        <Svg width={overlayBox.width} height={overlayBox.height} style={StyleSheet.absoluteFill} pointerEvents="auto">
+          <Path d={scrimPath(overlayBox.width, overlayBox.height, spot, ringRadius)} fill={scrim} fillRule="evenodd" />
+        </Svg>
+      ) : null}
       {spot ? (
         <>
-          <View style={[styles.scrim, { top: 0, left: 0, right: 0, height: Math.max(spot.y, 0) }]} />
-          <View style={[styles.scrim, { top: spot.y, left: 0, width: Math.max(spot.x, 0), height: spot.height }]} />
-          <View style={[styles.scrim, { top: spot.y, left: spot.x + spot.width, right: 0, height: spot.height }]} />
-          <View style={[styles.scrim, { top: spot.y + spot.height, left: 0, right: 0, bottom: 0 }]} />
-          <View pointerEvents="none" style={[styles.ring, { top: spot.y, left: spot.x, width: spot.width, height: spot.height }]} />
-          <View style={[styles.blocker, { top: spot.y, left: spot.x, width: spot.width, height: spot.height }]} />
+          <View pointerEvents="none" style={[styles.ring, { top: spot.y, left: spot.x, width: spot.width, height: spot.height, borderRadius: ringRadius }]} />
+          <TapRing key={current.id} spot={spot} radius={ringRadius} />
+          <Pressable
+            style={[styles.hit, { top: spot.y, left: spot.x, width: spot.width, height: spot.height, borderRadius: ringRadius }]}
+            disabled={!ready || finishing}
+            onPress={advance}
+            accessibilityRole="button"
+            accessibilityLabel={last ? 'Finish the tour' : 'Continue the tour'}
+          />
         </>
       ) : (
         <View style={[styles.scrim, StyleSheet.absoluteFill]} />
       )}
 
-      <View pointerEvents="none" style={[styles.pointer, { top: pointerTop, left: 24 + current.pointer }]} />
       <View onLayout={(event) => setCardHeight(Math.round(event.nativeEvent.layout.height))} style={[styles.card, { top: cardTop }]}>
         <View style={styles.cardHeader}>
-          <Text style={styles.kicker}>{current.kicker}</Text>
+          <Text style={styles.kicker}>{`${step + 1} of ${steps.length}  ·  ${current.kicker}`}</Text>
           <Progress index={step} />
         </View>
         <Text style={styles.title}>{current.title}</Text>
         <Text style={styles.body}>{current.body}</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <View style={[styles.actions, current.skip === null && styles.actionsEnd]}>
-          {current.skip ? (
-            <Pressable style={styles.skipButton} onPress={finishing ? undefined : finish} accessibilityRole="button">
-              <Text style={styles.skipLabel}>{finishing ? 'Skipping…' : current.skip}</Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            style={[styles.nextButton, (!ready || finishing) && styles.nextBusy]}
-            disabled={!ready || finishing}
-            onPress={!ready || finishing ? undefined : last ? finish : () => move(step + 1)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.nextLabel}>{finishing && last ? 'Please wait…' : current.next}</Text>
+        {current.skip ? (
+          <Pressable style={styles.skipButton} onPress={finishing ? undefined : finish} accessibilityRole="button">
+            <Text style={styles.skipLabel}>{finishing ? 'Skipping…' : current.skip}</Text>
           </Pressable>
-        </View>
+        ) : null}
       </View>
     </View>
   );
@@ -458,14 +676,8 @@ const styles = StyleSheet.create({
   welcomeSkipLabel: { fontFamily: fonts.body, fontSize: 15, color: mute },
   scrim: { position: 'absolute', backgroundColor: scrim },
   ring: { position: 'absolute', borderWidth: 2, borderColor: spotlight },
-  blocker: { position: 'absolute' },
-  pointer: {
-    position: 'absolute',
-    width: 14,
-    height: 14,
-    backgroundColor: ivory,
-    transform: [{ rotate: '45deg' }],
-  },
+  pulse: { position: 'absolute', borderWidth: 2, borderColor: spotlight },
+  hit: { position: 'absolute' },
   card: {
     position: 'absolute',
     left: 24,
@@ -487,19 +699,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 31, color: ink },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: ink },
   error: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.bark },
-  actions: { height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  actionsEnd: { justifyContent: 'flex-end' },
-  skipButton: { width: 88, height: 42, alignItems: 'center', justifyContent: 'center' },
+  skipButton: { alignSelf: 'flex-start', height: 32, justifyContent: 'center' },
   skipLabel: { fontFamily: fonts.body, fontSize: 14, color: mute },
-  nextButton: {
-    minWidth: 153,
-    height: 42,
-    paddingHorizontal: 18,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: rust,
-  },
-  nextBusy: { opacity: 0.7 },
-  nextLabel: { fontFamily: fonts.body, fontSize: 14, color: ivory },
 });
