@@ -150,6 +150,78 @@ const api = createApi({ store: firestoreStore });
 const profile = await api.users.get({ userId: 'alicia' }, 'alicia');
 ~~~
 
+## Design decisions
+
+- **Private by default.** A new crumb is "Only me" unless you pick "Friends".
+  Auto-crumbs (logged in the background from location) are always private. Sharing
+  an existing crumb asks for confirmation first; making it private again does not.
+- **A day is shared stop by stop.** Friends see a day if at least one of its stops is
+  shared, but only the shared stops. Private stops from the same day stay hidden.
+- **Profiles of people you aren't friends with** show only the picture, name, username
+  and bio, with a lock note: "Become friends with {name} to view their crumbs." The
+  calendar, stats and saved spots appear only after the request is accepted.
+- **The friend button shows what you can do next.** It is red when you can act
+  ("Friend", "Accept") and white with a check once you have ("Requested", "Friends").
+  Unfriending asks for confirmation.
+- **Tabs switch instantly.** Tapping a bottom-nav tab replaces the screen with no
+  slide animation and no back history, so the back gesture doesn't cycle through tabs.
+- **Pull to refresh on every screen.** Screens also reload when you come back to them,
+  so data changed on another screen (or by a friend) shows up without restarting.
+- **Keyboard-aware layout.** Footer buttons (for example Cancel / Use on Choose
+  location) stay just above the keyboard, and the bottom nav hides while typing.
+- **Place search works like a map app.** Typing shows a dropdown of live Google Places
+  results; picking one fills the location and closes the keyboard.
+- **Photo editing happens on the phone.** Pinch to zoom, drag to crop, and rotate in
+  90° steps. The edited image is saved as a new file before upload, so the original
+  is never changed.
+- **Destructive actions stand out.** "Delete account" is a filled red button, apart
+  from the outlined "Sign out".
+- **Look and feel.** Warm paper/cream palette with one orange-red accent
+  (`colors.crumb`), Gloock for display text, and shared components in
+  `src/views/components/ui` so every screen uses the same buttons, pills, fields and
+  cards.
+
+## Tech decisions
+
+- **Expo SDK 58 + Expo Router.** File-based routes in `src/app`. Route files are
+  one-line re-exports of a view so screens can live in `src/views`.
+- **Model / ViewModel / View folders**, matching the course labs:
+  - `models`: data and logic with no UI (types, Firebase API, calendar, photo and
+    upload services).
+  - `viewModels`: hooks and contexts that load data and hold state.
+  - `views`: screens and components that only render.
+
+  Logic that decides what a screen shows (for example `viewModels/friendProfile.ts`)
+  lives in a viewModel so it can be unit tested without rendering.
+- **Continuous Native Generation.** There are no `ios/` or `android/` folders in git;
+  native config lives in `app.json` and config plugins. Any change to native packages
+  or permissions needs a new development build:
+
+  ~~~bash
+  npx eas-cli@latest build --profile development --platform ios
+  ~~~
+
+  An old build is missing new native modules and Info.plist keys. For example, the
+  auto-crumb toggle fails until the build includes the NSLocation permission strings.
+- **Firebase.** Firebase Auth (email/password) for sign-in, Firestore for data, Cloud
+  Storage for photos.
+- **One data-access layer with permissions in one place.** Every call to
+  `createApi({ store })` takes an Actor (the signed-in user) and checks a
+  `PermissionPolicy`. The `DataStore` interface has two implementations: Firestore for
+  the app and an in-memory store for tests, so the same logic is tested without a
+  network.
+- **Loading data.** `useAsync` handles loading, errors and reloading when a screen
+  comes back into focus. A small refresh registry (`viewModels/refresh.ts`) lets
+  pull-to-refresh reload everything a screen shows.
+- **Maps.** `expo-maps`: Apple Maps on iOS, Google Maps on Android. Native only, so
+  the app does not run in Expo Go. Place search uses Google Places API (New).
+- **Photos.** `expo-image-picker` to choose, `expo-image-manipulator` to crop and
+  rotate, `expo-image` to display. Gestures use `react-native-gesture-handler` (v3
+  hooks) with `react-native-reanimated` so pinch and drag run smoothly on the UI
+  thread.
+- **Auto-crumbs.** `expo-location` background updates plus `expo-task-manager`. A crumb
+  is created after you stay in one place, and it is always private.
+
 ## Tests
 
 Unit tests run against an in-memory store (no Firebase, no network):
@@ -171,7 +243,55 @@ Static checks:
 npx tsc --noEmit   # typecheck
 npx expo lint      # lint
 ~~~
-# Firebase Storage rules
+
+`npm run test:integration` runs through `scripts/test-integration.js`, which sets
+`RUN_FIREBASE_INTEGRATION=1` itself, so it works the same on Windows, macOS and Linux.
+
+Tests live in a `__tests__` folder next to the code they test:
+
+- `src/models/api/__tests__`: the data-access API and permission rules
+  (users, friends, crumbs, places, gallery, preferences, accounts), including what a
+  non-friend can and can't load.
+- `src/models/__tests__`: calendar helpers (month grids, date parsing) and the photo
+  crop/rotate math. The native image manipulator is mocked.
+- `src/viewModels/__tests__`:
+  - screen logic, such as the friend button and the lock note on profiles you aren't
+    friends with
+  - the screen-to-screen handoffs (chosen location, pending photos) and the
+    pull-to-refresh registry
+  - the viewModel actions (friend requests, crumb create/share/edit/delete, saved
+    places, preferences), run against the in-memory store in place of Firebase
+
+### Testing issues and gaps
+
+Overall, the tests run about 18% of the code's lines (`npx jest --coverage`). Nearly
+all of the uncovered lines are screens. By area:
+
+| Area | Lines covered |
+|---|---|
+| `models/api` core (`index.ts`, `permissions.ts`) | about 90% and 100% |
+| `models/api` overall (includes Firebase files) | about 73% |
+| `viewModels` | about 15% (all non-hook functions are tested; the data hooks are not) |
+| Other `models` | about 14% (`calendar.ts` and `photo-edit.ts` fully; upload, photo URLs and auto-crumbs not) |
+| `views` and `app` routes | 0% |
+
+Known issues:
+
+- **No screen or component tests.** Rendering screens in tests needs
+  `@testing-library/react-native`, which isn't installed yet. That library is also
+  what's needed to test the data hooks (`useAsync`, `useFriendProfile`, and so on).
+  Until then, UI changes are checked with typecheck, lint, and by hand on a
+  development build.
+- **Firebase code only runs in integration tests.** `firestore-store.ts`, `auth.ts`,
+  `firebase.ts`, photo download URLs and uploads are skipped by default and need
+  real credentials.
+- **Permissions are enforced in the app, not on the server.** The permission tests
+  cover the app's own checks. The repo has `storage.rules` but no Firestore rules
+  file, so the same rules aren't enforced on the database side.
+- **Native features need a device.** Maps, background location, the photo picker and
+  gestures can't run under Jest and are tested by hand on a development build.
+
+## Firebase Storage rules
 
 Deploy the rules in [`storage.rules`](./storage.rules) to Firebase Console →
 Storage → Rules for the `breadcrumbs-bc286` bucket. They allow signed-in users

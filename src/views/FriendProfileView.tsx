@@ -19,33 +19,25 @@ import {
   Screen,
   SectionHeading,
 } from '@/views/components/ui';
-import type { FriendshipState } from '@/models/api';
+import {
+  canViewCrumbs,
+  formatHandle,
+  friendButton,
+  lockedProfileNote,
+  type FriendButtonAction,
+} from '@/viewModels/friendProfile';
 import { acceptFriend, cancelFriendRequest, requestFriend, unfriend } from '@/viewModels/friends';
 import { savedLocationRouteKey, useFriendSavedPlaces } from '@/viewModels/places';
 import { useFriendProfile } from '@/viewModels/users';
 import { useSharedDaysByMonth } from '@/viewModels/crumbs';
 import { colors, fonts } from '@/views/theme';
 
-/**
- * The friend action for each relationship; null hides it.
- * `done` = already friends or request sent (white button with a check);
- * otherwise it's a call to action (red button).
- */
-function friendAction(status: FriendshipState | undefined, friendId: string) {
-  if (!status) return null;
-  switch (status.kind) {
-    case 'accepted':
-      return { label: 'Friends', done: true, run: () => unfriend(friendId) };
-    case 'pending':
-      return status.direction === 'incoming'
-        ? { label: 'Accept', done: false, run: () => acceptFriend(friendId) }
-        : { label: 'Requested', done: true, run: () => cancelFriendRequest(friendId) };
-    case 'none':
-      return { label: 'Friend', done: false, run: () => requestFriend(friendId) };
-    default:
-      return null;
-  }
-}
+const runFriendAction: Record<FriendButtonAction, (friendId: string) => Promise<void>> = {
+  request: requestFriend,
+  accept: acceptFriend,
+  cancel: cancelFriendRequest,
+  unfriend,
+};
 
 export default function FriendProfileView() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -63,9 +55,10 @@ export default function FriendProfileView() {
 
   const friend = data?.friend;
   const status = data?.status;
-  const isFriend = status?.kind === 'accepted';
-  const action = friendAction(status, friendId);
-  const runAction = action?.run;
+  const isFriend = canViewCrumbs(status);
+  const action = friendButton(status);
+  const runAction = action ? () => runFriendAction[action.action](friendId) : undefined;
+  const handle = formatHandle(friend?.handle);
 
   if (!friend) {
     return (
@@ -98,7 +91,7 @@ export default function FriendProfileView() {
         <Avatar photo={friend.avatar} size={116} />
         <View style={styles.nameBlock}>
           <Text style={styles.name}>{friend.name}</Text>
-          {!!friend.handle && <Text style={styles.handle}>{friend.handle.startsWith('@') ? friend.handle : '@' + friend.handle}</Text>}
+          {!!handle && <Text style={styles.handle}>{handle}</Text>}
         </View>
         {action && (
           <Pill
@@ -147,11 +140,7 @@ export default function FriendProfileView() {
           {!!friend.bio && <Text style={styles.bio}>{friend.bio}</Text>}
           <View style={styles.lockedNote}>
             <Image source={require('@assets/icons/lock.svg')} style={styles.lockIcon} tintColor={colors.bark} />
-            <Text style={styles.lockedText}>
-              {status?.kind === 'pending' && status.direction === 'outgoing'
-                ? `Friend request sent. Once ${friend.name} accepts, you’ll be able to view their crumbs.`
-                : `Become friends with ${friend.name} to view their crumbs.`}
-            </Text>
+            <Text style={styles.lockedText}>{lockedProfileNote(friend.name, status)}</Text>
           </View>
         </Card>
       )}

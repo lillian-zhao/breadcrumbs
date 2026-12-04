@@ -51,6 +51,59 @@ describe('users.get', () => {
   });
 });
 
+describe('non-friend profile', () => {
+  // What the profile screen loads for someone you haven't friended yet.
+  function strangerStore(): MemoryStore {
+    return baseStore()
+      .user('lillian', { name: 'Lillian', handle: '@lillian', bio: 'Little stops', avatarPath: 'avatars/lillian.jpg' })
+      .crumb('shared', { userId: 'lillian', placeName: 'Cafe', visitedAt: new Date(2024, 0, 15, 10), audience: 'friends' })
+      .crumb('private', { userId: 'lillian', placeName: 'Home', visitedAt: new Date(2024, 0, 15, 11), audience: 'private' })
+      .savedPlace('sp1', { userId: 'lillian', name: 'Bakery' });
+  }
+
+  it('exposes the picture, name, username and bio', async () => {
+    const api = createApi({ store: strangerStore() });
+    const res = await api.users.get(alicia, 'lillian');
+    expect(res?.profile).toEqual({
+      id: 'lillian',
+      name: 'Lillian',
+      handle: '@lillian',
+      bio: 'Little stops',
+      avatarPath: 'avatars/lillian.jpg',
+    });
+  });
+
+  it('hides their crumbs, even ones shared with friends', async () => {
+    const api = createApi({ store: strangerStore() });
+    await expect(api.crumbs.list(alicia, 'lillian')).rejects.toThrow(PermissionDeniedError);
+    await expect(api.crumbs.daysForMonth(alicia, 'lillian', 2024, 0)).rejects.toThrow(PermissionDeniedError);
+    await expect(api.crumbs.day(alicia, 'lillian', '2024-01-15')).rejects.toThrow(PermissionDeniedError);
+  });
+
+  it('hides their saved spots', async () => {
+    const api = createApi({ store: strangerStore() });
+    await expect(api.places.saved(alicia, 'lillian')).rejects.toThrow(PermissionDeniedError);
+  });
+
+  it('still hides crumbs while a friend request is pending', async () => {
+    const s = strangerStore();
+    const api = createApi({ store: s });
+    await api.friends.request(alicia, 'lillian');
+    expect(await api.friends.status(alicia, 'lillian')).toEqual({ kind: 'pending', direction: 'outgoing' });
+    await expect(api.crumbs.list(alicia, 'lillian')).rejects.toThrow(PermissionDeniedError);
+  });
+
+  it('shows only friend-shared crumbs once the request is accepted', async () => {
+    const s = strangerStore();
+    const api = createApi({ store: s });
+    await api.friends.request(alicia, 'lillian');
+    await api.friends.accept({ userId: 'lillian' }, 'alicia');
+    expect(await api.friends.status(alicia, 'lillian')).toEqual({ kind: 'accepted' });
+    const crumbs = await api.crumbs.list(alicia, 'lillian');
+    expect(crumbs.map((c) => c.id)).toEqual(['shared']);
+  });
+});
+
 describe('users.update', () => {
   it('updates the caller profile', async () => {
     const s = baseStore();
