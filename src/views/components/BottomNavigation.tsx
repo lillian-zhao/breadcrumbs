@@ -2,6 +2,7 @@ import { usePathname } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useKeyboardVisible } from '@/viewModels/useKeyboardVisible';
 import { TabButton } from '@/views/components/TabButton';
 import { colors } from '@/views/theme';
 
@@ -16,7 +17,9 @@ const tabs = [
 export function BottomNavigation({ onSelectTab }: { onSelectTab: (href: string) => void }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  if (pathname === '/account-deleted') return null;
+  // Hidden while typing so it doesn't ride up on top of the keyboard (Android) or a screen's footer.
+  const keyboardVisible = useKeyboardVisible();
+  if (pathname === '/account-deleted' || keyboardVisible) return null;
 
   return (
     <View style={[styles.bottomNav, { paddingBottom: Math.max(insets.bottom, 4) }]}>

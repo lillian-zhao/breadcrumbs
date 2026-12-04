@@ -49,7 +49,11 @@ export function TextField({
     <View style={[styles.field, compact && styles.compactField, style]}>
       <Text style={[styles.label, compact && styles.compactLabel]}>{label}</Text>
       <TextInput
-        style={[styles.input, compact && styles.compactInput, multiline && styles.multiline]}
+        style={[
+          styles.input,
+          multiline ? styles.multiline : styles.singleLine,
+          compact && (multiline ? styles.compactMultiline : styles.compactSingleLine),
+        ]}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -79,22 +83,32 @@ const styles = StyleSheet.create({
     color: colors.bark,
   },
   input: {
-    padding: 12,
+    paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: colors.sand,
     borderRadius: radii.card,
     backgroundColor: colors.cream,
     fontFamily: fonts.body,
     fontSize: 14,
-    lineHeight: 21.7,
     color: colors.ink,
+    // Android adds extra space above custom fonts, which also pushes the text off-center.
+    includeFontPadding: false,
+  },
+  // A fixed height with no vertical padding or lineHeight lets iOS and Android center the
+  // typed text themselves; lineHeight on a one-line input draws the text off-center on iOS.
+  singleLine: {
+    height: 46,
+    paddingVertical: 0,
+  },
+  multiline: {
+    minHeight: 96,
+    paddingVertical: 12,
+    lineHeight: 21.7,
   },
   compactField: { gap: 4 },
   compactLabel: { fontSize: 11 },
-  compactInput: { paddingVertical: 7, paddingHorizontal: 10, fontSize: 13, lineHeight: 18.2 },
-  multiline: {
-    minHeight: 96,
-  },
+  compactSingleLine: { height: 32, paddingHorizontal: 10, fontSize: 13 },
+  compactMultiline: { paddingVertical: 7, paddingHorizontal: 10, fontSize: 13, lineHeight: 18.2 },
   helper: {
     fontFamily: fonts.body,
     fontSize: 12,

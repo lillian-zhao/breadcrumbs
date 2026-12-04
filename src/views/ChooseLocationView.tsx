@@ -1,8 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Keyboard, StyleSheet, Text, View } from 'react-native';
 
+import type { PlaceSearchResult } from '@/models/api/places';
+import { useKeyboardVisible } from '@/viewModels/useKeyboardVisible';
 import { LocationMap } from '@/views/components/LocationMap';
+import { PlaceSearchDropdown } from '@/views/components/PlaceSearchDropdown';
 import { formatLoggedDay, parseDayParam } from '@/models/calendar';
 import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SearchField, SectionHeading } from '@/views/components/ui';
 import { nearbyPlaces } from '@/models/mockData';
@@ -12,25 +15,40 @@ import { colors, fonts } from '@/views/theme';
 
 type Suggestion = { id: string; name: string; subtitle: string; latitude?: number; longitude?: number };
 
+function toSuggestion(place: PlaceSearchResult): Suggestion {
+  return {
+    id: place.id,
+    name: place.name,
+    subtitle: place.address || place.category,
+    latitude: place.latitude,
+    longitude: place.longitude,
+  };
+}
+
 export default function ChooseLocationView() {
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const selectedDay = parseDayParam(dateParam) ?? new Date();
   const [query, setQuery] = useState('Cafe');
   const { results, loading } = usePlaceSearch(query);
+  const keyboardVisible = useKeyboardVisible();
+  const [searchFocused, setSearchFocused] = useState(false);
+  // Google Maps-style suggestions while typing; they close with the keyboard.
+  const showDropdown = searchFocused && keyboardVisible && query.trim().length > 0;
 
   const suggestions: Suggestion[] =
     results.length > 0
-      ? results.map((place) => ({
-          id: place.id,
-          name: place.name,
-          subtitle: place.address || place.category,
-          latitude: place.latitude,
-          longitude: place.longitude,
-        }))
+      ? results.map(toSuggestion)
       : nearbyPlaces.map((place) => ({ id: place.id, name: place.name, subtitle: place.subtitle }));
 
-  const [selectedId, setSelectedId] = useState<string>(nearbyPlaces[0].id);
-  const selected = suggestions.find((s) => s.id === selectedId) ?? suggestions[0];
+  // The place itself, so a later search doesn't silently change what was picked.
+  const [picked, setPicked] = useState<Suggestion | null>(null);
+  const selected = picked ?? suggestions[0];
+
+  const pickFromSearch = (place: PlaceSearchResult) => {
+    setPicked(toSuggestion(place));
+    setSearchFocused(false);
+    Keyboard.dismiss();
+  };
   const confirm = () => {
     if (!selected) return;
     const visitedAt = new Date(selectedDay);
@@ -66,7 +84,19 @@ export default function ChooseLocationView() {
       />
 
       <View style={styles.content}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search a place" />
+        <View style={styles.searchArea}>
+          <SearchField
+            value={query}
+            onChangeText={(text) => {
+              setQuery(text);
+              setSearchFocused(true);
+            }}
+            onFocus={() => setSearchFocused(true)}
+            onSubmit={() => setSearchFocused(false)}
+            placeholder="Search a place"
+          />
+          {showDropdown ? <PlaceSearchDropdown results={results} loading={loading} onSelect={pickFromSearch} /> : null}
+        </View>
         <ListRow
           icon={require('@assets/icons/locate-fixed.svg')}
           title="Use current location"
@@ -93,7 +123,7 @@ export default function ChooseLocationView() {
         {suggestions
           .filter((s) => s.id !== selected?.id)
           .map((s) => (
-            <ListRow key={s.id} title={s.name} subtitle={s.subtitle} actionLabel="Choose" onAction={() => setSelectedId(s.id)} />
+            <ListRow key={s.id} title={s.name} subtitle={s.subtitle} actionLabel="Choose" onAction={() => setPicked(s)} />
           ))}
 
         {loading && <Caption>Searching places…</Caption>}
@@ -109,6 +139,12 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: 22,
+  },
+  // Above the map and lists so the dropdown can overlap them.
+  searchArea: {
+    position: 'relative',
+    zIndex: 10,
+    elevation: 10,
   },
   miniMap: {
     height: 190,

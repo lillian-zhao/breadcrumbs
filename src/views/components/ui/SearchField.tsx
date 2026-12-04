@@ -8,10 +8,11 @@ type Props = {
   onChangeText: (text: string) => void;
   placeholder: string;
   onSubmit?: () => void;
+  onFocus?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
-export function SearchField({ value, onChangeText, placeholder, onSubmit, style }: Props) {
+export function SearchField({ value, onChangeText, placeholder, onSubmit, onFocus, style }: Props) {
   return (
     <View style={[styles.field, style]}>
       <Image source={require('@assets/icons/search.svg')} style={styles.icon} />
@@ -20,6 +21,7 @@ export function SearchField({ value, onChangeText, placeholder, onSubmit, style 
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
+        onFocus={onFocus}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         returnKeyType="search"

@@ -51,6 +51,7 @@ export function Button({
     >
       {icon && <Image source={icon} style={{ width: iconSize, height: iconSize }} />}
       <Text
+        numberOfLines={1}
         style={[
           styles.label,
           size === 'lg' && styles.largeLabel,
@@ -98,6 +99,9 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   label: {
+    // Long labels shrink with "…" instead of wrapping, and stay centered in the button.
+    flexShrink: 1,
+    textAlign: 'center',
     fontFamily: fonts.body,
     fontSize: 14,
   },

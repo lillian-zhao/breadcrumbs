@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { monthNames } from '@/models/calendar';
 import { MonthCalendar } from '@/views/components/MonthCalendar';
 import { IconButton, SegmentedControl } from '@/views/components/ui';
 import { currentUser } from '@/models/mockData';
@@ -51,6 +52,9 @@ export function ProfileCalendar({ personId, year, month, today, shadedDays, onSh
           onPress={() => onShiftMonth(1)}
         />
       </View>
+      <Text style={styles.monthName}>
+        {monthNames[month]} {year}
+      </Text>
       <MonthCalendar year={year} month={month} today={today} shadedDays={shadedDays} onSelectDay={onSelectDay} />
     </View>
   );
@@ -67,10 +71,17 @@ const styles = StyleSheet.create({
   },
   nav: {
     marginTop: 8,
-    marginBottom: 16,
+    marginBottom: 10,
     height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  monthName: {
+    marginBottom: 12,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 16,
+    color: colors.ink,
+    textAlign: 'center',
   },
 });

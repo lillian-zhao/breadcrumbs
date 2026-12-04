@@ -197,7 +197,7 @@ export default function SettingsView() {
         variant="track"
         segments={[
           { value: 'general', label: 'general' },
-          { value: 'sharing', label: 'sharing permissions' },
+          { value: 'sharing', label: 'sharing\npermissions' },
           { value: 'auto', label: 'auto crumbs' },
         ]}
         value={tab}
@@ -262,10 +262,19 @@ export default function SettingsView() {
           />
 
           <View style={styles.accountActions}>
-            <Pressable onPress={() => setShowSignOut(true)} accessibilityRole="button" hitSlop={8}>
+            <Pressable
+              onPress={() => setShowSignOut(true)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.accountBubble, styles.signOutBubble, pressed && styles.bubblePressed]}
+            >
               <Text style={styles.signOut}>sign out</Text>
             </Pressable>
-            <Pressable onPress={() => router.push('/delete-account' as Href)} accessibilityRole="button" hitSlop={8}>
+            {/* Destructive action: filled red so it can't be mistaken for sign out. */}
+            <Pressable
+              onPress={() => router.push('/delete-account' as Href)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.accountBubble, styles.deleteBubble, pressed && styles.bubblePressed]}
+            >
               <Text style={styles.deleteAccount}>delete account</Text>
             </Pressable>
           </View>
@@ -494,19 +503,35 @@ const styles = StyleSheet.create({
   optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   zoneMap: { height: 190, overflow: 'hidden', borderRadius: 12, backgroundColor: colors.paper },
   accountActions: {
-    marginTop: 16,
+    marginTop: 24,
+    gap: 12,
+  },
+  accountBubble: {
+    height: 46,
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    borderRadius: 23,
+  },
+  signOutBubble: {
+    borderWidth: 1.5,
+    borderColor: colors.bark,
+    backgroundColor: colors.cream,
+  },
+  deleteBubble: {
+    backgroundColor: colors.crumb,
+  },
+  bubblePressed: {
+    opacity: 0.75,
   },
   signOut: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.crumb,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 15,
+    color: colors.bark,
   },
   deleteAccount: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.ink,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 15,
+    color: colors.white,
   },
   signOutBackdrop: {
     flex: 1,

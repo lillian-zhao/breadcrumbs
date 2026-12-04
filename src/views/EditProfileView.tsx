@@ -51,6 +51,7 @@ export default function EditProfileView() {
             label="Change profile photo"
             icon={require('@assets/icons/camera.svg')}
             tintIcons
+            style={styles.changePhoto}
             onPress={() => router.push('/edit-photo?from=profile' as Href)}
           />
         </View>
@@ -103,6 +104,10 @@ const styles = StyleSheet.create({
   photoEditor: {
     alignItems: 'center',
     gap: 14,
+  },
+  // Pills default to alignSelf: 'flex-start'; center this one under the avatar.
+  changePhoto: {
+    alignSelf: 'center',
   },
   actions: {
     flexDirection: 'row',

@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { refreshAll } from '@/viewModels/refresh';
+import { useKeyboardVisible } from '@/viewModels/useKeyboardVisible';
 import { useScreenTop } from '@/views/components/ui/useScreenTop';
 import { colors, layout } from '@/views/theme';
 
@@ -49,6 +50,9 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const paddingTop = edge === 'statusBar' ? statusBarTop : insets.top + topOffset;
   const paddingBottom = withTabBar ? layout.tabBarClearance : Math.max(insets.bottom, 28);
+  const keyboardVisible = useKeyboardVisible();
+  // The keyboard covers the tab bar, so the footer only needs a small gap above the keyboard.
+  const footerPaddingBottom = keyboardVisible ? 12 : paddingBottom;
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = async () => {
@@ -95,7 +99,7 @@ export function Screen({
         <FooterContainer
           style={[
             styles.footer,
-            { paddingHorizontal, paddingBottom },
+            { paddingHorizontal, paddingBottom: footerPaddingBottom },
             contentWidth !== undefined && { width: '100%', maxWidth: contentWidth, alignSelf: 'center' },
           ]}
         >

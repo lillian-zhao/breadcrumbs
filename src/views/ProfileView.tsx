@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -58,7 +59,23 @@ export default function ProfileView() {
       </HeroTitle>
 
       <View style={styles.profileHeader}>
-        <Avatar photo={currentUser?.avatar ?? emptyPhoto} size={116} />
+        <Pressable
+          onPress={() => router.push('/settings')}
+          accessibilityRole="button"
+          accessibilityLabel="Open profile settings"
+          style={({ pressed }) => pressed && styles.avatarPressed}
+        >
+          <Avatar
+            photo={currentUser?.avatar ?? emptyPhoto}
+            size={116}
+            // Same edit badge as in Settings; the whole avatar is the tap target.
+            badge={
+              <View style={styles.editBadge}>
+                <Image source={require('@assets/icons/edit.svg')} style={styles.editIcon} />
+              </View>
+            }
+          />
+        </Pressable>
         <Text style={styles.name}>{currentUser?.name}</Text>
         <View style={styles.stats}>
           {stats.flatMap((stat, index) => [
@@ -135,6 +152,25 @@ export default function ProfileView() {
 const styles = StyleSheet.create({
   inset: {
     marginHorizontal: 10,
+  },
+  avatarPressed: {
+    opacity: 0.8,
+  },
+  // Bottom-right of the 116px avatar (Settings uses 81/82 on its 108px one).
+  editBadge: {
+    position: 'absolute',
+    left: 87,
+    top: 88,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.crumb,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editIcon: {
+    width: 15,
+    height: 15,
   },
   settings: {
     position: 'absolute',

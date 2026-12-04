@@ -45,7 +45,16 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected: isSelected }}
             style={segmentStyle(variant, compact, isSelected)}
           >
-            <Text style={labelStyle(variant, compact, isSelected)}>{segment.label}</Text>
+            <Text
+              // A label with "\n" (e.g. "sharing\npermissions") gets two lines; others stay on one.
+              numberOfLines={segment.label.includes('\n') ? 2 : 1}
+              // Last resort on narrow phones: shrink slightly rather than wrap or clip.
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[styles.label, labelStyle(variant, compact, isSelected)]}
+            >
+              {segment.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -80,6 +89,9 @@ function labelStyle(variant: Props<string>['variant'], compact: boolean, isSelec
 }
 
 const styles = StyleSheet.create({
+  label: {
+    textAlign: 'center',
+  },
   pills: {
     flexDirection: 'row',
     gap: 8,
@@ -150,14 +162,17 @@ const styles = StyleSheet.create({
   trackThumb: {
     backgroundColor: colors.crumb,
   },
+  // lineHeight keeps a two-line label inside the 38px-tall tab.
   trackLabel: {
     fontFamily: fonts.bodyMedium,
     fontSize: 13,
+    lineHeight: 15,
     color: colors.bark,
   },
   trackLabelSelected: {
     fontFamily: fonts.bodySemiBold,
     fontSize: 13,
+    lineHeight: 15,
     color: colors.ink,
   },
 });
