@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -25,18 +26,22 @@ import { useFriendProfile } from '@/viewModels/users';
 import { useSharedDaysByMonth } from '@/viewModels/crumbs';
 import { colors, fonts } from '@/views/theme';
 
-/** The friend action for each relationship; null hides it. */
+/**
+ * The friend action for each relationship; null hides it.
+ * `done` = already friends or request sent (white button with a check);
+ * otherwise it's a call to action (red button).
+ */
 function friendAction(status: FriendshipState | undefined, friendId: string) {
   if (!status) return null;
   switch (status.kind) {
     case 'accepted':
-      return { label: 'Friends', selected: true, run: () => unfriend(friendId) };
+      return { label: 'Friends', done: true, run: () => unfriend(friendId) };
     case 'pending':
       return status.direction === 'incoming'
-        ? { label: 'Accept', selected: false, run: () => acceptFriend(friendId) }
-        : { label: 'Requested', selected: true, run: () => cancelFriendRequest(friendId) };
+        ? { label: 'Accept', done: false, run: () => acceptFriend(friendId) }
+        : { label: 'Requested', done: true, run: () => cancelFriendRequest(friendId) };
     case 'none':
-      return { label: 'Friend', selected: false, run: () => requestFriend(friendId) };
+      return { label: 'Friend', done: false, run: () => requestFriend(friendId) };
     default:
       return null;
   }
@@ -91,13 +96,19 @@ export default function FriendProfileView() {
 
       <View style={styles.profileHeader}>
         <Avatar photo={friend.avatar} size={116} />
-        <Text style={styles.name}>{friend.name}</Text>
+        <View style={styles.nameBlock}>
+          <Text style={styles.name}>{friend.name}</Text>
+          {!!friend.handle && <Text style={styles.handle}>{friend.handle.startsWith('@') ? friend.handle : '@' + friend.handle}</Text>}
+        </View>
         {action && (
           <Pill
             label={action.label}
-            icon={action.selected ? require('@assets/icons/check.svg') : undefined}
+            icon={action.done ? require('@assets/icons/check.svg') : undefined}
             tintIcons
-            tone={action.selected ? 'selected' : 'default'}
+            // Red until you've acted; white once friended or requested.
+            tone={action.done ? 'default' : 'selected'}
+            size="action"
+            style={styles.friendButton}
             loading={saving}
             onPress={
               runAction && !saving
@@ -134,7 +145,14 @@ export default function FriendProfileView() {
       {!isFriend && (
         <Card style={styles.inset}>
           {!!friend.bio && <Text style={styles.bio}>{friend.bio}</Text>}
-          <Caption>Become friends with {friend.name} to see the crumbs they share with friends.</Caption>
+          <View style={styles.lockedNote}>
+            <Image source={require('@assets/icons/lock.svg')} style={styles.lockIcon} tintColor={colors.bark} />
+            <Text style={styles.lockedText}>
+              {status?.kind === 'pending' && status.direction === 'outgoing'
+                ? `Friend request sent. Once ${friend.name} accepts, you’ll be able to view their crumbs.`
+                : `Become friends with ${friend.name} to view their crumbs.`}
+            </Text>
+          </View>
         </Card>
       )}
 
@@ -210,10 +228,39 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 8,
   },
+  nameBlock: {
+    alignItems: 'center',
+    gap: 2,
+  },
   name: {
     fontFamily: fonts.display,
     fontSize: 26,
     color: colors.ink,
+  },
+  handle: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.caption,
+  },
+  friendButton: {
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+  },
+  lockedNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  lockIcon: {
+    width: 16,
+    height: 16,
+  },
+  lockedText: {
+    flex: 1,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.bark,
   },
   bio: {
     fontFamily: fonts.body,
