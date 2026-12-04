@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { toDayParam } from '@/components/calendar';
-import { confirmUnfriend } from '@/connections';
+import { useUnfriendConfirmation } from '@/connections';
 import { ProfileCalendar } from '@/components/ProfileCalendar';
 import {
   ActionCard,
@@ -52,6 +52,7 @@ export default function FriendProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const friendId = (Array.isArray(id) ? id[0] : id) ?? '';
   const { data, loading, reload } = useFriendProfile(friendId);
+  const { confirmUnfriend, confirmation } = useUnfriendConfirmation();
   const { data: friendPlaces = [] } = useFriendSavedPlaces(friendId, data?.status.kind === 'accepted');
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
@@ -107,17 +108,17 @@ export default function FriendProfile() {
             onPress={
               runAction && !saving
               ? () => {
-                    const perform = () => {
+                    const perform = async () => {
                       setSaving(true);
-                      runAction()
-                        .catch(console.warn)
-                        .finally(async () => {
-                          await reload();
-                          setSaving(false);
-                        });
+                      try {
+                        await runAction();
+                        await reload();
+                      } finally {
+                        setSaving(false);
+                      }
                     };
                     if (status?.kind === 'accepted') confirmUnfriend(friend.name, perform);
-                    else perform();
+                    else void perform().catch(console.warn);
                   }
                 : undefined
             }
@@ -197,6 +198,7 @@ export default function FriendProfile() {
           </View>
         </>
       )}
+      {confirmation}
     </Screen>
   );
 }

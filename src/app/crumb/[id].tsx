@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoggedDay } from '@/components/calendar';
+import { CrumbDeleteControl } from '@/components/CrumbDeleteControl';
 import { CrumbMemory } from '@/components/CrumbMemory';
 import { CrumbVisibilityControl } from '@/components/CrumbVisibilityControl';
 import {
@@ -60,6 +61,12 @@ export default function FriendCrumbDetail() {
             time={time}
             note={crumb.note}
           />
+          <Button
+            label="Edit this crumb"
+            variant="secondary"
+            icon={require('@assets/icons/locate-fixed.svg')}
+            onPress={() => router.push(`/edit-location?stop=${crumb.id}` as Href)}
+          />
           <SectionHeading label="other crumbs that day" fontSize={19} ruleOpacity={0.6} />
           {stops.length ? stops.map((stop) => (
             <ListRow
@@ -70,6 +77,7 @@ export default function FriendCrumbDetail() {
               onAction={() => router.push(`/crumb/${stop.id}` as Href)}
             />
           )) : <Caption>No other crumbs from this day.</Caption>}
+          <CrumbDeleteControl crumbId={crumb.id} onDeleted={() => router.back()} />
         </View>
       </Screen>
     );

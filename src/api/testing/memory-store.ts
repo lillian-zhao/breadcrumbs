@@ -208,6 +208,10 @@ export class MemoryStore implements DataStore {
     this.crumbs.set(crumbId, { ...data });
   }
 
+  async deleteCrumb(crumbId: string): Promise<void> {
+    this.crumbs.delete(crumbId);
+  }
+
   async setCrumbAudience(crumbId: string, audience: CrumbData['audience']): Promise<void> {
     const crumb = this.crumbs.get(crumbId);
     if (!crumb) throw new Error(`Unknown crumb: ${crumbId}`);

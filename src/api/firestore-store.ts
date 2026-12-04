@@ -174,6 +174,10 @@ export const firestoreStore: DataStore = {
     console.log('[Firestore write accepted]', { projectId: db.app.options.projectId, path });
   },
 
+  async deleteCrumb(crumbId) {
+    await deleteDoc(doc(db, 'crumbs', crumbId));
+  },
+
   async setCrumbAudience(crumbId, audience) {
     await updateDoc(doc(db, 'crumbs', crumbId), { audience });
   },

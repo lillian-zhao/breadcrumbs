@@ -386,6 +386,29 @@ export function createApi(options: ApiOptions) {
       await store.setCrumbAudience(crumbId, audience);
     },
 
+    /** Update editable fields on a crumb owned by the acting user. */
+    async update(
+      actor: Actor,
+      crumbId: string,
+      patch: Partial<Pick<CrumbData, 'placeName' | 'city' | 'note' | 'photoIds' | 'latitude' | 'longitude'>>,
+    ): Promise<void> {
+      const crumb = await store.getCrumb(crumbId);
+      if (!crumb) throw new Error('Crumb not found');
+      const rel = await relationship(actor, crumb.userId);
+      assert(actor, 'crumbs:write', { ownerId: crumb.userId, relationship: rel });
+      const { id: _id, ...data } = crumb;
+      await store.setCrumb(crumbId, { ...data, ...patch });
+    },
+
+    /** Delete a crumb owned by the acting user. */
+    async remove(actor: Actor, crumbId: string): Promise<void> {
+      const crumb = await store.getCrumb(crumbId);
+      if (!crumb) return;
+      const rel = await relationship(actor, crumb.userId);
+      assert(actor, 'crumbs:write', { ownerId: crumb.userId, relationship: rel });
+      await store.deleteCrumb(crumbId);
+    },
+
     /** Raw crumbs of userId the actor is allowed to see (self = all, friend = shared). */
     async list(actor: Actor, userId: UserId): Promise<(CrumbData & { id: string })[]> {
       const rel = await relationship(actor, userId);

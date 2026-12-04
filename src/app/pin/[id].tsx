@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { formatLoggedDay } from '@/components/calendar';
+import { CrumbDeleteControl } from '@/components/CrumbDeleteControl';
 import { CrumbVisibilityControl } from '@/components/CrumbVisibilityControl';
 import { CrumbMemory } from '@/components/CrumbMemory';
 import { LocationMap } from '@/components/LocationMap';
@@ -90,6 +91,7 @@ export default function PinDetailsScreen() {
         ) : (
           <Caption>This is the only crumb logged that day.</Caption>
         )}
+        <CrumbDeleteControl crumbId={pin.id} onDeleted={() => router.back()} />
 
       </View>
     </Screen>

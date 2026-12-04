@@ -33,7 +33,7 @@ export default function SavedLocationDetails() {
         style={styles.header}
       />
       <View style={styles.content}>
-        <SectionHeading label="your crumbs here" fontSize={19} ruleOpacity={0.6} />
+        <SectionHeading label={friendId ? 'their shared crumbs here' : 'your crumbs here'} fontSize={19} ruleOpacity={0.6} />
         {location.crumbs.length ? location.crumbs.map((crumb) => (
           <ListRow
             key={crumb.id}

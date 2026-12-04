@@ -141,7 +141,7 @@ export type MapCrumb = {
 };
 
 export type PinDetails = {
-  pin: MapCrumb & { note: string | null };
+  pin: MapCrumb & { note: string | null; photoIds: string[] };
   date: Date;
   stops: Stop[];
 };
@@ -163,6 +163,7 @@ export function usePinDetails(crumbId: string) {
       longitude: crumb.longitude,
       visitedAt: crumb.visitedAt,
       note: crumb.note,
+      photoIds: crumb.photoIds,
     };
     const date = new Date(crumb.visitedAt);
     const day = await api.crumbs.day(actor, userId, dateKey(crumb.visitedAt));
@@ -556,53 +557,69 @@ export type FriendSavedPlace = SavedPlace & {
   crumbs: { id: string; visitedAt: Date; note: string | null; photoCount: number }[];
 };
 
+async function loadFriendSavedPlaces(actor: Actor, friendId: string): Promise<FriendSavedPlace[]> {
+  const [saved, crumbs] = await Promise.all([
+    api.places.saved(actor, friendId),
+    api.crumbs.list(actor, friendId),
+  ]);
+  const matchingCrumbs = new Map(saved.map((place) => [
+    place.id,
+    crumbs.filter((crumb) => crumb.placeName === place.name && (!place.city || crumb.city === place.city)),
+  ]));
+  const dayKeys = [...new Set([...matchingCrumbs.values()].flat().map((crumb) => dateKey(crumb.visitedAt)))];
+  const days = await Promise.all(dayKeys.map((key) => api.crumbs.day(actor, friendId, key)));
+  const photoPathsByCrumb = new Map<string, string[]>();
+  for (const day of days) {
+    for (const stop of day?.stops ?? []) {
+      const paths = stop.photos.map((photo) => photo.storagePath).filter((path): path is string => Boolean(path));
+      if (paths.length) photoPathsByCrumb.set(stop.id, paths);
+    }
+  }
+  return Promise.all(saved.map(async (place) => {
+    const visits = matchingCrumbs.get(place.id) ?? [];
+    const sharedPhotos = visits.flatMap((crumb) => photoPathsByCrumb.get(crumb.id) ?? []);
+    const photoPath = sharedPhotos.length ? sharedPhotos[Math.floor(Math.random() * sharedPhotos.length)] : null;
+    return {
+      id: place.id,
+      name: place.name,
+      city: place.city,
+      category: place.category,
+      price: place.price,
+      photo: await resolvePhoto(photoPath),
+      crumbs: (place.category === 'Location' ? visits : [])
+        .sort((a, b) => b.visitedAt.getTime() - a.visitedAt.getTime())
+        .map((crumb) => ({
+          id: crumb.id,
+          visitedAt: crumb.visitedAt,
+          note: crumb.note,
+          photoCount: crumb.photoIds.length,
+        })),
+    };
+  }));
+}
+
 /** A friend's saved places and only the crumbs they shared with the current user. */
 export function useFriendSavedPlaces(friendId: string, enabled = true) {
   const userId = useCurrentUserId();
-  return useAsync(async (): Promise<FriendSavedPlace[]> => {
-    if (!friendId || !enabled) return [];
+  return useAsync(() => !friendId || !enabled ? Promise.resolve([]) : loadFriendSavedPlaces(currentActor(), friendId), [userId, friendId, enabled]);
+}
+
+export type FriendBookmarkedLocation = FriendSavedPlace & { friendId: string; friendName: string };
+
+/** Friends' bookmarked locations that have at least one shared crumb. */
+export function useFriendsBookmarkedLocations() {
+  const userId = useCurrentUserId();
+  return useAsync(async (): Promise<FriendBookmarkedLocation[]> => {
     const actor = currentActor();
-    const [saved, crumbs] = await Promise.all([
-      api.places.saved(actor, friendId),
-      api.crumbs.list(actor, friendId),
-    ]);
-    const matchingCrumbs = new Map(saved.map((place) => [
-      place.id,
-      crumbs.filter((crumb) => crumb.placeName === place.name && (!place.city || crumb.city === place.city)),
-    ]));
-    const dayKeys = [...new Set([...matchingCrumbs.values()].flat().map((crumb) => dateKey(crumb.visitedAt)))];
-    const days = await Promise.all(dayKeys.map((key) => api.crumbs.day(actor, friendId, key)));
-    const photoPathsByCrumb = new Map<string, string[]>();
-    for (const day of days) {
-      for (const stop of day?.stops ?? []) {
-        const paths = stop.photos.map((photo) => photo.storagePath).filter((path): path is string => Boolean(path));
-        if (paths.length) photoPathsByCrumb.set(stop.id, paths);
-      }
-    }
-    return Promise.all(saved.map(async (place) => {
-      const visits = matchingCrumbs.get(place.id) ?? [];
-      const locationPhotos = visits.flatMap((crumb) => photoPathsByCrumb.get(crumb.id) ?? []);
-      const photoPath = locationPhotos.length
-        ? locationPhotos[Math.floor(Math.random() * locationPhotos.length)]
-        : null;
-      return {
-        id: place.id,
-        name: place.name,
-        city: place.city,
-        category: place.category,
-        price: place.price,
-        photo: await resolvePhoto(photoPath),
-        crumbs: (place.category === 'Location' ? visits : [])
-          .sort((a, b) => b.visitedAt.getTime() - a.visitedAt.getTime())
-          .map((crumb) => ({
-            id: crumb.id,
-            visitedAt: crumb.visitedAt,
-            note: crumb.note,
-            photoCount: crumb.photoIds.length,
-          })),
-      };
-    }));
-  }, [userId, friendId, enabled]);
+    const friends = await api.friends.list(actor, userId);
+    const placesByFriend = await Promise.all(friends.map(async (friend) => ({
+      friend,
+      places: await loadFriendSavedPlaces(actor, friend.id),
+    })));
+    return placesByFriend.flatMap(({ friend, places }) => places
+      .filter((place) => place.category === 'Location' && place.city && place.crumbs.length > 0)
+      .map((place) => ({ ...place, friendId: friend.id, friendName: friend.name })));
+  }, [userId]);
 }
 
 export function useAlbums() {
@@ -734,4 +751,15 @@ export function createCrumb(input: {
 
 export function setCrumbAudience(crumbId: string, audience: Audience) {
   return api.crumbs.setAudience(currentActor(), crumbId, audience);
+}
+
+export function updateCrumb(
+  crumbId: string,
+  patch: { placeName?: string; city?: string; note?: string | null; photoIds?: string[]; latitude?: number | null; longitude?: number | null },
+) {
+  return api.crumbs.update(currentActor(), crumbId, patch);
+}
+
+export function deleteCrumb(crumbId: string) {
+  return api.crumbs.remove(currentActor(), crumbId);
 }

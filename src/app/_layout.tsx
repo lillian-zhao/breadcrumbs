@@ -120,7 +120,7 @@ function BottomNavigation({ onSelectTab }: { onSelectTab: (href: string) => void
   const tabs = [
     { label: 'Home', href: '/', icon: require('@assets/icons/tab-home.png'), active: pathname === '/' },
     { label: 'Map', href: '/map', icon: require('@assets/icons/tab-map.png'), active: pathname === '/map' },
-    { label: 'Friends', href: '/friends', icon: require('@assets/icons/tab-friends.png'), active: pathname === '/friends' },
+    { label: 'People', href: '/friends', icon: require('@assets/icons/tab-friends.png'), active: pathname === '/friends' },
     { label: 'Profile', href: '/profile', icon: require('@assets/icons/tab-profile.png'), active: pathname === '/profile' },
   ] as const;
 

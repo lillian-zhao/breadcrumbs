@@ -1,15 +1,14 @@
 import { router, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState, type PropsWithChildren } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { confirmUnfriend, useConnections } from '@/connections';
+import { useConnections, useUnfriendConfirmation } from '@/connections';
 import {
   Button,
   Divider,
   PersonRow,
   Screen,
   SearchField,
-  SectionHeading,
   TitleRow,
 } from '@/components/ui';
 import { friendsOfFriends, getPerson, mutualLabel, useFriends, usePeopleSearch } from '@/data';
@@ -21,14 +20,42 @@ function matchesFriend(friend: { name: string; handle: string }, query: string) 
   return friend.name.toLowerCase().includes(needle) || friend.handle.toLowerCase().includes(needle);
 }
 
+function CollapsibleSection({ label, count, expanded, onToggle, children }: PropsWithChildren<{
+  label: string;
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+}>) {
+  return (
+    <View style={styles.section}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${label}`}
+        accessibilityState={{ expanded }}
+        onPress={onToggle}
+        style={styles.sectionHeader}
+      >
+        <Text style={styles.sectionTitle}>{label} · {count}</Text>
+        <Text style={styles.sectionChevron}>{expanded ? '⌄' : '›'}</Text>
+      </Pressable>
+      {expanded && <View style={styles.sectionBody}>{children}</View>}
+    </View>
+  );
+}
+
 export default function Friends() {
-  const { data: friends = [] } = useFriends();
+  const { data: friends = [], loading: friendsLoading, reload: reloadFriends } = useFriends();
   const [query, setQuery] = useState('');
+  const [searchType, setSearchType] = useState<'people' | 'friends'>('people');
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const { data: peopleResults = [] } = usePeopleSearch(query);
-  const { isFriend, isRequested, requestFriend, cancelFriendRequest, unfriend, incoming, accept } = useConnections();
+  const { isFriend, isRequested, requestFriend, cancelFriendRequest, unfriend, incoming, outgoing, loading: connectionsLoading, accept } = useConnections();
+  const { confirmUnfriend, confirmation } = useUnfriendConfirmation();
 
   const searching = query.trim().length > 0;
+  const isExpanded = (key: string) => expandedSections[key] ?? true;
+  const toggleSection = (key: string) => setExpandedSections((current) => ({ ...current, [key]: !isExpanded(key) }));
   const runAction = async (id: string, action: () => Promise<void>) => {
     if (savingId) return;
     setSavingId(id);
@@ -39,6 +66,10 @@ export default function Friends() {
     } finally {
       setSavingId(null);
     }
+  };
+  const unfriendAndRefresh = async (id: string) => {
+    await unfriend(id);
+    await reloadFriends();
   };
 
   const visibleFriends = useMemo(
@@ -56,15 +87,42 @@ export default function Friends() {
 
   return (
     <Screen topOffset={22} paddingHorizontal={24}>
-      <TitleRow title="Friends" fontSize={60} lineHeight={69} ornaments="friends" />
+      <TitleRow title="People" fontSize={60} lineHeight={69} ornaments="friends" />
 
       <View style={styles.feed}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search friends" />
+        <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
+        <View style={styles.searchFilters} accessibilityRole="tablist">
+          {(['people', 'friends'] as const).map((type) => (
+            <Pressable
+              key={type}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: searchType === type }}
+              onPress={() => setSearchType(type)}
+              style={[styles.searchFilter, searchType === type && styles.searchFilterSelected]}
+            >
+              <Text style={[styles.searchFilterLabel, searchType === type && styles.searchFilterLabelSelected]}>
+                {type === 'people' ? 'Search people' : 'Search friends'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {(friendsLoading || connectionsLoading) && (
+          <View style={styles.loading}>
+            <ActivityIndicator color={colors.crumb} />
+            <Text style={styles.loadingText}>Loading friends…</Text>
+          </View>
+        )}
 
         {searching ? (
           <>
-            <SectionHeading label="people" fontSize={19} ruleOpacity={0.6} />
-            {peopleResults.length === 0 ? (
+            <CollapsibleSection
+              label={searchType}
+              count={searchType === 'people' ? peopleResults.length : visibleFriends.length}
+              expanded={isExpanded('search-results')}
+              onToggle={() => toggleSection('search-results')}
+            >
+            {searchType === 'people' ? peopleResults.length === 0 ? (
               <Text style={styles.empty}>No one matches “{query.trim()}”.</Text>
             ) : (
               peopleResults.map((person) => (
@@ -77,37 +135,33 @@ export default function Friends() {
                   actionSelected={isFriend(person.id) || isRequested(person.id)}
                   actionLoading={savingId === person.id}
                   onAction={() => {
-                    if (isFriend(person.id)) confirmUnfriend(person.name, () => { void runAction(person.id, () => unfriend(person.id)); });
+                    if (isFriend(person.id)) confirmUnfriend(person.name, () => runAction(person.id, () => unfriendAndRefresh(person.id)));
                     else void runAction(person.id, () => isRequested(person.id) ? cancelFriendRequest(person.id) : requestFriend(person.id));
                   }}
                   onPress={() => router.push('/friend/' + person.id as Href)}
                 />
               ))
-            )}
+            ) : visibleFriends.length === 0 ? (
+              <Text style={styles.empty}>No friends match “{query.trim()}”.</Text>
+            ) : visibleFriends.map((friend) => (
+              <PersonRow
+                key={friend.id}
+                name={friend.name}
+                subtitle={`${friend.handle} · ${friend.places} places`}
+                photo={friend.avatar}
+                actionLabel="Friends"
+                actionSelected
+                actionLoading={savingId === friend.id}
+                onAction={() => confirmUnfriend(friend.name, () => runAction(friend.id, () => unfriendAndRefresh(friend.id)))}
+                onPress={() => router.push('/friend/' + friend.id as Href)}
+              />
+            ))}
+            </CollapsibleSection>
           </>
         ) : (
           <>
-            {incoming.length > 0 && (
-              <View style={styles.suggestions}>
-                <SectionHeading label={`friend requests · ${incoming.length}`} fontSize={19} ruleOpacity={0.6} />
-                {incoming.map((request) => (
-                  <PersonRow
-                    key={request.id}
-                    name={request.name}
-                    subtitle={`${request.handle} · Requested to connect`}
-                    photo={request.avatar}
-                    actionLabel="Accept"
-                    actionLoading={savingId === request.id}
-                    onAction={() => { void runAction(request.id, () => accept(request.id)); }}
-                    onPress={() => router.push('/friend/' + request.id as Href)}
-                  />
-                ))}
-              </View>
-            )}
-            {visibleFriends.length > 0 && (
-              <View style={styles.suggestions}>
-                <SectionHeading label={`your friends · ${visibleFriends.length}`} fontSize={19} ruleOpacity={0.6} />
-                {visibleFriends.map((friend) => (
+            <CollapsibleSection label="my friends" count={visibleFriends.length} expanded={isExpanded('my-friends')} onToggle={() => toggleSection('my-friends')}>
+              {visibleFriends.length === 0 ? <Text style={styles.empty}>No friends yet.</Text> : visibleFriends.map((friend) => (
                   <PersonRow
                     key={friend.id}
                     name={friend.name}
@@ -115,26 +169,46 @@ export default function Friends() {
                     photo={friend.avatar}
                     actionLabel="Friends"
                     actionSelected
-                    onAction={() => confirmUnfriend(friend.name, () => { void runAction(friend.id, () => unfriend(friend.id)); })}
+                    onAction={() => confirmUnfriend(friend.name, () => runAction(friend.id, () => unfriendAndRefresh(friend.id)))}
                     actionLoading={savingId === friend.id}
                     onPress={() => router.push('/friend/' + friend.id as Href)}
                   />
                 ))}
-              </View>
-            )}
-
-            <Button
-              label="Find people"
-              variant="secondary"
-              trailingIcon={require('@assets/icons/arrow-cta.svg')}
-              trailingIconSize={{ width: 13.332, height: 12.327 }}
-              onPress={() => router.push('/people' as Href)}
-            />
+            </CollapsibleSection>
+            <CollapsibleSection label="incoming requests" count={incoming.length} expanded={isExpanded('incoming')} onToggle={() => toggleSection('incoming')}>
+              {incoming.length === 0 ? <Text style={styles.empty}>No incoming requests.</Text> : incoming.map((request) => (
+                  <PersonRow
+                    key={request.id}
+                    name={request.name}
+                    subtitle={`${request.handle} · Requested to connect`}
+                    photo={request.avatar}
+                    actionLabel="Accept"
+                    actionLoading={savingId === request.id}
+                    onAction={() => { void runAction(request.id, async () => { await accept(request.id); await reloadFriends(); }); }}
+                    onPress={() => router.push('/friend/' + request.id as Href)}
+                  />
+                ))}
+            </CollapsibleSection>
+            <CollapsibleSection label="sent requests" count={outgoing.length} expanded={isExpanded('outgoing')} onToggle={() => toggleSection('outgoing')}>
+              {outgoing.length === 0 ? <Text style={styles.empty}>No sent requests.</Text> : outgoing.map((request) => (
+                  <PersonRow
+                    key={request.id}
+                    name={request.name}
+                    subtitle={`${request.handle} · Request sent`}
+                    photo={request.avatar}
+                    actionLabel="Cancel"
+                    actionSelected
+                    actionLoading={savingId === request.id}
+                    onAction={() => { void runAction(request.id, () => cancelFriendRequest(request.id)); }}
+                    onPress={() => router.push('/friend/' + request.id as Href)}
+                  />
+                ))}
+            </CollapsibleSection>
 
             <Divider />
 
             <Button
-              label="Check out where your friends recommend"
+              label="Check out where your friends bookmarked"
               size="lg"
               trailingIcon={require('@assets/icons/arrow-cta.svg')}
               trailingIconSize={{ width: 13.332, height: 12.327 }}
@@ -143,8 +217,7 @@ export default function Friends() {
             />
 
             {suggestedFriends.length > 0 && (
-              <View style={styles.suggestions}>
-                <SectionHeading label="friends of friends" fontSize={19} ruleOpacity={0.6} />
+              <CollapsibleSection label="friends of friends" count={suggestedFriends.length} expanded={isExpanded('suggested')} onToggle={() => toggleSection('suggested')}>
                 {suggestedFriends.map((suggestion) => {
                   const person = getPerson(suggestion.id);
                   if (!person) return null;
@@ -158,18 +231,19 @@ export default function Friends() {
                       actionSelected={isFriend(person.id) || isRequested(person.id)}
                       actionLoading={savingId === person.id}
                       onAction={() => {
-                        if (isFriend(person.id)) confirmUnfriend(person.name, () => { void runAction(person.id, () => unfriend(person.id)); });
+                        if (isFriend(person.id)) confirmUnfriend(person.name, () => runAction(person.id, () => unfriendAndRefresh(person.id)));
                         else void runAction(person.id, () => isRequested(person.id) ? cancelFriendRequest(person.id) : requestFriend(person.id));
                       }}
                       onPress={() => router.push('/friend/' + person.id as Href)}
                     />
                   );
                 })}
-              </View>
+              </CollapsibleSection>
             )}
 
           </>
         )}
+        {confirmation}
       </View>
     </Screen>
   );
@@ -185,6 +259,26 @@ const styles = StyleSheet.create({
   },
   suggestions: {
     gap: 16,
+  },
+  section: { gap: 16 },
+  sectionHeader: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  sectionTitle: { fontFamily: fonts.body, fontSize: 19, lineHeight: 25, color: colors.crumb, textTransform: 'lowercase' },
+  sectionChevron: { color: colors.crumb, fontFamily: fonts.body, fontSize: 22, paddingHorizontal: 4 },
+  sectionBody: { gap: 16 },
+  searchFilters: { flexDirection: 'row', gap: 8, marginTop: -12 },
+  searchFilter: { flex: 1, borderRadius: 24, paddingVertical: 10, alignItems: 'center', backgroundColor: colors.cream },
+  searchFilterSelected: { backgroundColor: colors.crumb },
+  searchFilterLabel: { fontFamily: fonts.body, color: colors.crumb, fontSize: 14 },
+  searchFilterLabelSelected: { color: colors.cream },
+  loading: {
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+  },
+  loadingText: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.caption,
   },
   empty: {
     fontFamily: fonts.body,
