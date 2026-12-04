@@ -15,7 +15,7 @@ type Coordinates = { latitude: number; longitude: number };
 const MAX_LOCATION_ACCURACY_METERS = 65;
 const MAX_PHOTO_DISTANCE_METERS = 250;
 const PHOTO_MATCH_LOOKBACK_MS = 15 * 60 * 1000;
-const LOCATION_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
+const LOCATION_RETRY_COOLDOWN_MS = 30 * 1000;
 const actorFor = (userId: string) => ({ userId });
 const sessionFile = new File(Paths.document, 'auto-crumb-session.json');
 const locationRetryFile = new File(Paths.document, 'auto-crumb-location-retry.json');

@@ -27,7 +27,7 @@ export type AutoCrumbConfig = {
 };
 
 const configFile = new File(Paths.document, 'auto-crumb-settings.json');
-export const defaultAutoCrumbConfig: AutoCrumbConfig = { enabled: false, stayMinutes: 60, zones: [] };
+export const defaultAutoCrumbConfig: AutoCrumbConfig = { enabled: false, stayMinutes: 2, zones: [] };
 
 export async function getAutoCrumbConfig(): Promise<AutoCrumbConfig> {
   if (!configFile.exists) return defaultAutoCrumbConfig;
@@ -35,7 +35,7 @@ export async function getAutoCrumbConfig(): Promise<AutoCrumbConfig> {
     const value = (await configFile.json()) as Partial<AutoCrumbConfig>;
     return {
       enabled: value.enabled ?? false,
-      stayMinutes: value.stayMinutes ?? 60,
+      stayMinutes: value.stayMinutes ?? 2,
       zones: Array.isArray(value.zones) ? value.zones : [],
     };
   } catch {
@@ -87,10 +87,12 @@ async function registerAutoCrumbTask() {
   if (!(await TaskManager.isAvailableAsync())) {
     throw new Error('Background location needs a development or store build of Breadcrumbs.');
   }
-  if (await TaskManager.isTaskRegisteredAsync(AUTO_CRUMB_TASK)) return;
+  if (await TaskManager.isTaskRegisteredAsync(AUTO_CRUMB_TASK)) {
+    await Location.stopLocationUpdatesAsync(AUTO_CRUMB_TASK);
+  }
   await Location.startLocationUpdatesAsync(AUTO_CRUMB_TASK, {
     accuracy: Location.Accuracy.Balanced,
-    timeInterval: 5 * 60 * 1000,
+    timeInterval: 60 * 1000,
     distanceInterval: 75,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,

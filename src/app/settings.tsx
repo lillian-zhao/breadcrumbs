@@ -26,6 +26,9 @@ import { useSession } from '@/session';
 type SettingsTab = 'general' | 'sharing' | 'auto';
 type ZoneLocation = { name: string; latitude: number; longitude: number };
 
+/** Applies the short test duration once per app launch, then leaves later pill choices alone. */
+let testStayApplied = false;
+
 const toggles: { key: 'notifications' | 'locationServices' | 'weeklyEmail' | 'darkMode'; title: string; subtitle: string }[] = [
   { key: 'notifications', title: 'notifications', subtitle: 'crumbs from friends, weekly wrapped' },
   { key: 'locationServices', title: 'location services', subtitle: 'used to tag crumbs automatically' },
@@ -60,8 +63,22 @@ export default function Settings() {
     if (savedAutoCrumbsEnabled === undefined) return;
     let active = true;
     getAutoCrumbConfig()
-      .then((config) => {
-        if (active) setAutoConfig({ ...config, enabled: savedAutoCrumbsEnabled });
+      .then(async (config) => {
+        if (!active) return;
+        let next = { ...config, enabled: savedAutoCrumbsEnabled };
+        if (!testStayApplied) {
+          testStayApplied = true;
+          if (next.stayMinutes !== 2) {
+            next = { ...(await updateAutoCrumbConfig({ stayMinutes: 2 })), enabled: savedAutoCrumbsEnabled };
+          }
+          if (next.enabled) {
+            await stopAutoCrumbTracking().catch(() => undefined);
+            await startAutoCrumbTracking().catch((error) => {
+              console.warn('Could not restart automatic crumbs for the shorter test interval.', error);
+            });
+          }
+        }
+        if (active) setAutoConfig(next);
       })
       .catch((error) => console.warn('Could not load automatic crumb settings.', error))
       .finally(() => {
@@ -330,7 +347,7 @@ export default function Settings() {
           <View style={styles.settingGroup}>
             <Text style={styles.settingTitle}>time at a place</Text>
             <View style={styles.optionRow}>
-              {[30, 60, 120, 180].map((minutes) => (
+              {[2, 30, 60, 120, 180].map((minutes) => (
                 <Pill
                   key={minutes}
                   label={minutes < 60 ? `${minutes} min` : `${minutes / 60} hr`}
