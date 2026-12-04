@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { TourAnchor } from '@/components/TourOverlay';
 import {
   Avatar,
   Button,
@@ -44,7 +45,7 @@ export default function EditProfile() {
       />
 
       <View style={styles.content}>
-        <View style={styles.photoEditor}>
+        <TourAnchor id="profile-photo" style={styles.photoEditor}>
           <Avatar photo={currentUser?.avatar ?? emptyPhoto} size={116} />
           <Pill
             label="Change profile photo"
@@ -52,7 +53,7 @@ export default function EditProfile() {
             tintIcons
             onPress={() => router.push('/edit-photo?from=profile' as Href)}
           />
-        </View>
+        </TourAnchor>
 
         <SectionHeading label="your profile" fontSize={19} ruleOpacity={0.6} />
         <TextField

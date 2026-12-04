@@ -7,7 +7,7 @@ import type { Audience, UserId } from './types';
  *
  * Firestore schema:
  *   users/{userId}
- *     name, handle, bio, avatarPath, email?
+ *     name, handle, bio, avatarPath, email?, onboardingComplete?
  *   friendships/{userId}_{friendId}   (directed; usernames ban '_')
  *     userId, friendId, status, requestedBy, createdAt, updatedAt
  *   blocks/{blockerId}_{blockedId}
@@ -35,6 +35,11 @@ export interface UserData {
   bio: string;
   avatarPath: string | null;
   email?: string | null;
+  /**
+   * False only for an account that still needs the first-run tour.
+   * Missing means an existing account, which should not be sent through it.
+   */
+  onboardingComplete?: boolean;
 }
 
 export interface FriendshipData {

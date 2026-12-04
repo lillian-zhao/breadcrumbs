@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DayMap } from '@/components/DayMap';
+import { TourAnchor } from '@/components/TourOverlay';
 import { PageHeader, SegmentedControl } from '@/components/ui';
 import { colors, fonts, radii } from '@/theme';
 
@@ -126,7 +127,7 @@ export default function MapScreen() {
         )}
       </PageHeader>
 
-      <View style={styles.mapArea}>
+      <TourAnchor id="tour-map" style={styles.mapArea}>
         <DayMap
           variant={view}
           fromDate={dateKey(fromDate)}
@@ -139,7 +140,7 @@ export default function MapScreen() {
             router.push(`/pin/${id}` as Href);
           }}
         />
-      </View>
+      </TourAnchor>
 
       <Modal visible={activeDateBound !== null} transparent animationType="fade" onRequestClose={() => setActiveDateBound(null)}>
         <View style={styles.modalBackdrop}>
