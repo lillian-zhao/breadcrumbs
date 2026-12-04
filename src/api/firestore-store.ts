@@ -72,6 +72,7 @@ export const firestoreStore: DataStore = {
       bio: (d.bio as string) ?? '',
       avatarPath: (d.avatarPath as string | null | undefined) ?? null,
       email: (d.email as string | null | undefined) ?? null,
+      onboardingComplete: typeof d.onboardingComplete === 'boolean' ? d.onboardingComplete : undefined,
     };
   },
 
@@ -94,6 +95,7 @@ export const firestoreStore: DataStore = {
         bio: (d.bio as string) ?? '',
         avatarPath: (d.avatarPath as string | null | undefined) ?? null,
         email: (d.email as string | null | undefined) ?? null,
+        onboardingComplete: typeof d.onboardingComplete === 'boolean' ? d.onboardingComplete : undefined,
       };
     });
   },

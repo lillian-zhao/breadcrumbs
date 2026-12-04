@@ -71,5 +71,6 @@ async function ensureUserDoc(uid: string, name: string, email: string) {
     bio: '',
     avatarPath: null,
     email,
+    onboardingComplete: false,
   });
 }

@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConnectionsProvider } from '@/connections';
 import { TabButton } from '@/components/TabButton';
+import { TourOverlay, TourProvider } from '@/components/TourOverlay';
 import { SessionProvider, useSession } from '@/session';
 import { colors } from '@/theme';
 import '@/lib/auto-crumb-task';
@@ -38,7 +39,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session } = useSession();
+  const { session, onboarding } = useSession();
   const pathname = usePathname();
   // Tab the bottom nav is jumping to from a screen pushed over the tabs. While set, stack
   // animations are off so the pushed screens disappear instantly instead of sliding away.
@@ -67,6 +68,7 @@ function RootNavigator() {
   }, [pathname, jumpTarget]);
 
   return (
+    <TourProvider>
     <View style={styles.root}>
       <Stack
         screenOptions={{
@@ -97,6 +99,7 @@ function RootNavigator() {
           <Stack.Screen name="recommend" />
           <Stack.Screen name="saved-spots" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="tour-crumb" />
           <Stack.Screen name="share" />
           <Stack.Screen name="visibility" />
           <Stack.Screen name="wrapped" />
@@ -107,7 +110,10 @@ function RootNavigator() {
         <Stack.Screen name="account-deleted" />
       </Stack>
       {session ? <BottomNavigation onSelectTab={goToTab} /> : null}
+      {session && onboarding === 'unknown' ? <View style={styles.gate} /> : null}
+      {session && onboarding === 'needed' ? <TourOverlay goToTab={goToTab} /> : null}
     </View>
+    </TourProvider>
   );
 }
 
@@ -141,6 +147,14 @@ function BottomNavigation({ onSelectTab }: { onSelectTab: (href: string) => void
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  gate: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 20,
+  },
   bottomNav: {
     position: 'absolute',
     zIndex: 10,

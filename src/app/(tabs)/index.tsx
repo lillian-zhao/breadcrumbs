@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { TourAnchor } from '@/components/TourOverlay';
 import { HeroTitle, Photo, PhotoCard, Pill, Screen, SectionHeading } from '@/components/ui';
 import { emptyPhoto, useFriends, useHighlights, useRecentPhotos } from '@/data';
 import { colors, fonts, radii } from '@/theme';
@@ -25,23 +26,33 @@ export default function Home() {
 
       <SectionHeading label="yours" fontSize={20} gap={7} labelInset={5} style={styles.sectionRow} />
 
-      <Pressable style={styles.noteButton} onPress={() => router.push('/log-day')} accessibilityRole="button">
-        <Image source={require('@assets/icons/bread.png')} style={styles.noteIcon} />
-        <Text style={styles.noteText}>note today’s crumb!</Text>
-      </Pressable>
+      <TourAnchor id="home-note">
+        <Pressable style={styles.noteButton} onPress={() => router.push('/log-day')} accessibilityRole="button">
+          <Image source={require('@assets/icons/bread.png')} style={styles.noteIcon} />
+          <Text style={styles.noteText}>note today’s crumb!</Text>
+        </Pressable>
+      </TourAnchor>
 
-      <Pressable
-        style={styles.wrapped}
-        onPress={() => router.push('/wrapped' as Href)}
-        accessibilityRole="button"
-        accessibilityLabel="your weekly wrapped"
-      >
-        {weeklyWrapped.map((photo, index) => (
-          <Photo key={index} photo={photo} style={[styles.wrappedTile, wrappedPositions[index]]} />
-        ))}
-        <Image source={require('@assets/shapes/wrapped-overlay.svg')} style={styles.wrappedOverlay} />
-        <Text style={styles.wrappedText}>your weekly wrapped.</Text>
-      </Pressable>
+      {recentPhotos.length === 0 ? (
+        <View style={styles.emptyTrail}>
+          <Image source={require('@assets/shapes/crumb-ornaments-page.svg')} style={styles.emptyOrnaments} />
+          <Text style={styles.emptyTitle}>No crumbs yet</Text>
+          <Text style={styles.emptyBody}>Your stops will show up here after you save your first crumb.</Text>
+        </View>
+      ) : (
+        <Pressable
+          style={styles.wrapped}
+          onPress={() => router.push('/wrapped' as Href)}
+          accessibilityRole="button"
+          accessibilityLabel="your weekly wrapped"
+        >
+          {weeklyWrapped.map((photo, index) => (
+            <Photo key={index} photo={photo} style={[styles.wrappedTile, wrappedPositions[index]]} />
+          ))}
+          <Image source={require('@assets/shapes/wrapped-overlay.svg')} style={styles.wrappedOverlay} />
+          <Text style={styles.wrappedText}>your weekly wrapped.</Text>
+        </Pressable>
+      )}
 
       <SectionHeading label="friends" gap={9} labelInset={5} style={[styles.sectionRow, styles.friendsHeading]} />
 
@@ -106,6 +117,16 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: colors.white,
   },
+  emptyTrail: {
+    marginTop: 19,
+    gap: 8,
+    padding: 20,
+    borderRadius: 16,
+    backgroundColor: colors.cream,
+  },
+  emptyOrnaments: { width: 57, height: 17 },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: colors.ink },
+  emptyBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.ink },
   wrapped: {
     marginTop: 19,
     height: 304,

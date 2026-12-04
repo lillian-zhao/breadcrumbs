@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useMemo, type PropsWithChildren } from 'react';
+import { createContext, use, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 
 import { signIn as fbSignIn, signOut as fbSignOut, signUp as fbSignUp, useAuthUser } from '@/api/auth';
 import { api } from '@/api/client';
@@ -14,11 +14,18 @@ type Session = {
   userId: string;
 };
 
+export type OnboardingState = 'unknown' | 'needed' | 'done';
+
 type SessionContextValue = {
   session: Session | null;
+  /** `needed` only for a new account that has not finished the tour. */
+  onboarding: OnboardingState;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
+  finishOnboarding: () => Promise<void>;
+  /** Mark this account as unfinished and show the tour again. */
+  replayOnboarding: () => Promise<void>;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -26,6 +33,45 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 /** Session backed by Firebase Auth. The user profile lives in Firestore users/{uid}. */
 export function SessionProvider({ children }: PropsWithChildren) {
   const user = useAuthUser();
+  const [onboardingFor, setOnboardingFor] = useState<{ userId: string; status: 'needed' | 'done' } | null>(null);
+  const finishedOnboarding = useRef(false);
+  // Unknown until this user's profile has been read, so a previous account can't leak through.
+  const onboarding: OnboardingState = !user || onboardingFor?.userId !== user.uid ? 'unknown' : onboardingFor.status;
+
+  useEffect(() => {
+    if (!user) {
+      finishedOnboarding.current = false;
+      return;
+    }
+
+    let active = true;
+    const userId = user.uid;
+    const load = async () => {
+      // Signup writes the profile just after auth resolves, so the first read can miss it.
+      for (let attempt = 0; attempt < 8; attempt++) {
+        try {
+          const status = await api.users.onboardingStatus({ userId });
+          if (!active) return;
+          if (status === 'missing') {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            continue;
+          }
+          const next = status === 'needed' && !finishedOnboarding.current ? 'needed' : 'done';
+          setOnboardingFor({ userId, status: next });
+          return;
+        } catch (error) {
+          console.warn('[Onboarding] Could not read onboarding status.', error);
+          if (active) setOnboardingFor({ userId, status: 'done' });
+          return;
+        }
+      }
+      if (active) setOnboardingFor({ userId, status: 'done' });
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -53,6 +99,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const value = useMemo<SessionContextValue>(
     () => ({
       session: user ? { userId: user.uid } : null,
+      onboarding,
       signIn: async (email, password) => {
         await fbSignIn(email, password);
       },
@@ -78,8 +125,25 @@ export function SessionProvider({ children }: PropsWithChildren) {
         }
         await fbSignOut();
       },
+      finishOnboarding: async () => {
+        if (!user) return;
+        finishedOnboarding.current = true;
+        try {
+          await api.users.finishOnboarding({ userId: user.uid });
+          setOnboardingFor({ userId: user.uid, status: 'done' });
+        } catch (error) {
+          finishedOnboarding.current = false;
+          throw error;
+        }
+      },
+      replayOnboarding: async () => {
+        if (!user) return;
+        await api.users.resetOnboarding({ userId: user.uid });
+        finishedOnboarding.current = false;
+        setOnboardingFor({ userId: user.uid, status: 'needed' });
+      },
     }),
-    [user],
+    [onboarding, user],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

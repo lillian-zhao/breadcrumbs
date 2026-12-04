@@ -37,7 +37,8 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<SettingsTab>('general');
   const { data: currentUser } = useCurrentUser();
-  const { signOut } = useSession();
+  const { signOut, replayOnboarding } = useSession();
+  const [tourError, setTourError] = useState('');
   const [showSignOut, setShowSignOut] = useState(false);
   const [signOutBusy, setSignOutBusy] = useState(false);
   const [signOutError, setSignOutError] = useState('');
@@ -258,6 +259,16 @@ export default function Settings() {
             subtitle="blocked users, data & activity"
             onPress={() => router.push('/blocked' as Href)}
           />
+          <ListRow
+            variant="settings"
+            title="replay the tour"
+            subtitle="walk through the first-day guide again"
+            onPress={() => {
+              setTourError('');
+              replayOnboarding().catch(() => setTourError('Could not start the tour. Try again.'));
+            }}
+          />
+          {tourError ? <Caption>{tourError}</Caption> : null}
 
           <View style={styles.accountActions}>
             <Pressable onPress={() => setShowSignOut(true)} accessibilityRole="button" hitSlop={8}>

@@ -190,6 +190,29 @@ export function createApi(options: ApiOptions) {
       await store.updateUser(actor.userId, patch);
     },
 
+    /**
+     * Whether this account should see the first-run tour.
+     * `missing` means the profile document is not readable yet (signup can
+     * still be writing it). A document with no flag counts as `done`.
+     */
+    async onboardingStatus(actor: Actor): Promise<'needed' | 'done' | 'missing'> {
+      assert(actor, 'profile:read', { ownerId: actor.userId, relationship: 'self' });
+      const user = await store.getUser(actor.userId);
+      if (!user) return 'missing';
+      return user.onboardingComplete === false ? 'needed' : 'done';
+    },
+
+    async finishOnboarding(actor: Actor): Promise<void> {
+      assert(actor, 'profile:write', { ownerId: actor.userId, relationship: 'self' });
+      await store.updateUser(actor.userId, { onboardingComplete: true });
+    },
+
+    /** Show the first-run tour again on this account. */
+    async resetOnboarding(actor: Actor): Promise<void> {
+      assert(actor, 'profile:write', { ownerId: actor.userId, relationship: 'self' });
+      await store.updateUser(actor.userId, { onboardingComplete: false });
+    },
+
     /** Discover other users by name, handle or bio (excludes the actor). */
     async search(actor: Actor, query: string): Promise<UserProfile[]> {
       const needle = query.trim().toLowerCase();
