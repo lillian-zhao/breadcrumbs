@@ -97,7 +97,6 @@ function RootNavigator() {
           <Stack.Screen name="recommend" />
           <Stack.Screen name="saved-spots" />
           <Stack.Screen name="settings" />
-          <Stack.Screen name="share" />
           <Stack.Screen name="visibility" />
           <Stack.Screen name="wrapped" />
         </Stack.Protected>
