@@ -78,9 +78,7 @@ function HiddenPin({ person, onPin }: { person: MapPinPerson; onPin: (id: string
       width={MAP_PIN_WIDTH}
       height={MAP_PIN_HEIGHT}
       viewBox={`0 0 ${MAP_PIN_WIDTH} ${MAP_PIN_HEIGHT}`}
-      onLayout={() => {
-        if (!href) capture();
-      }}
+      onLayout={capture}
     >
       <Path
         d={`M${centerX} ${MAP_PIN_HEIGHT - tip} C${centerX} ${MAP_PIN_HEIGHT - tip} ${centerX - headRadius} ${headY + tail} ${centerX - headRadius} ${headY} A${headRadius} ${headRadius} 0 1 1 ${centerX + headRadius} ${headY} C${centerX + headRadius} ${headY + tail} ${centerX} ${MAP_PIN_HEIGHT - tip} ${centerX} ${MAP_PIN_HEIGHT - tip} Z`}

@@ -17,35 +17,41 @@ export default function TourCrumbView() {
       <Text style={styles.title}>Leave a crumb</Text>
       <Text style={styles.kicker}>PRACTICE CRUMB  /  NOTHING IS SAVED</Text>
 
-      <TourAnchor id="tour-crumb-form" style={styles.form}>
+      <View style={styles.form}>
         <View style={styles.fields}>
-          <View style={styles.row}>
+          <TourAnchor id="tour-crumb-place">
+            <View style={styles.row}>
             <Image source={require('@assets/icons/map-pin-row.svg')} style={styles.rowIcon} />
             <View style={styles.rowCopy}>
               <Text style={styles.fieldLabel}>Place</Text>
               <Text style={styles.fieldValue}>Neighborhood café</Text>
             </View>
-          </View>
+            </View>
+          </TourAnchor>
           <View style={styles.divider} />
-          <View style={styles.row}>
+          <TourAnchor id="tour-crumb-photo">
+            <View style={styles.row}>
             <Image source={require('@assets/icons/camera.svg')} style={styles.rowIcon} />
             <View style={styles.rowCopy}>
               <Text style={styles.fieldLabel}>Photo</Text>
               <Text style={styles.fieldValue}>One little moment</Text>
             </View>
             <Image source={require('@assets/photos/dessert-cups.png')} style={styles.thumb} contentFit="cover" />
-          </View>
+            </View>
+          </TourAnchor>
           <View style={styles.divider} />
-          <View style={styles.row}>
+          <TourAnchor id="tour-crumb-note">
+            <View style={styles.row}>
             <Image source={require('@assets/icons/calendar-row.svg')} style={styles.rowIcon} />
             <View style={styles.rowCopy}>
               <Text style={styles.fieldLabel}>Note</Text>
               <Text style={styles.fieldValue}>Coffee after a long walk.</Text>
             </View>
-          </View>
+            </View>
+          </TourAnchor>
         </View>
 
-        <View style={styles.audience}>
+        <TourAnchor id="tour-crumb-audience" style={styles.audience}>
           <Text style={styles.audienceTitle}>Who can see this?</Text>
           <View style={styles.pills}>
             <Pill
@@ -64,8 +70,8 @@ export default function TourCrumbView() {
             />
           </View>
           <Text style={styles.audienceHelp}>Only me is the default. Friends shares only this stop.</Text>
-        </View>
-      </TourAnchor>
+        </TourAnchor>
+      </View>
     </Screen>
   );
 }

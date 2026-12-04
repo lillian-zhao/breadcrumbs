@@ -6,11 +6,13 @@ import { useKeyboardVisible } from '@/viewModels/useKeyboardVisible';
 import { TabButton } from '@/views/components/TabButton';
 import { colors } from '@/views/theme';
 
+import { TourAnchor } from './TourOverlay';
+
 const tabs = [
-  { label: 'Home', href: '/', icon: require('@assets/icons/tab-home.png') },
-  { label: 'Map', href: '/map', icon: require('@assets/icons/tab-map.png') },
-  { label: 'People', href: '/friends', icon: require('@assets/icons/tab-friends.png') },
-  { label: 'Profile', href: '/profile', icon: require('@assets/icons/tab-profile.png') },
+  { label: 'Home', href: '/', tourId: 'tab-home', icon: require('@assets/icons/tab-home.png') },
+  { label: 'Map', href: '/map', tourId: 'tab-map', icon: require('@assets/icons/tab-map.png') },
+  { label: 'People', href: '/friends', tourId: 'tab-friends', icon: require('@assets/icons/tab-friends.png') },
+  { label: 'Profile', href: '/profile', tourId: 'tab-profile', icon: require('@assets/icons/tab-profile.png') },
 ] as const;
 
 /** The app-wide tab bar. It sits over every signed-in screen, not just the tabs. */
@@ -24,19 +26,23 @@ export function BottomNavigation({ onSelectTab }: { onSelectTab: (href: string) 
   return (
     <View style={[styles.bottomNav, { paddingBottom: Math.max(insets.bottom, 4) }]}>
       {tabs.map((tab) => (
-        <TabButton
-          key={tab.label}
-          label={tab.label}
-          icon={tab.icon}
-          isFocused={pathname === tab.href}
-          onPress={() => onSelectTab(tab.href)}
-        />
+        <TourAnchor key={tab.tourId} id={tab.tourId} persistent style={styles.tabSlot}>
+          <TabButton
+            label={tab.label}
+            icon={tab.icon}
+            isFocused={pathname === tab.href}
+            onPress={() => onSelectTab(tab.href)}
+          />
+        </TourAnchor>
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  tabSlot: {
+    flex: 1,
+  },
   bottomNav: {
     position: 'absolute',
     zIndex: 10,

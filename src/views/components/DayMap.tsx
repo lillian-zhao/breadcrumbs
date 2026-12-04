@@ -162,16 +162,17 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
         mapType="mutedStandard"
         initialRegion={{ ...center, latitudeDelta, longitudeDelta }}
       >
-        {drawnPins.map((pin) => (
+        {pins.map((pin) => (
           <CompatibleMarker
             key={pin.id}
             identifier={pin.id}
             coordinate={{ latitude: pin.latitude, longitude: pin.longitude }}
             title={pin.title}
             description={pin.snippet}
-            image={{ uri: pin.icon?.uri }}
-            anchor={{ x: 0.5, y: 1 }}
-            centerOffset={{ x: 0, y: -MAP_PIN_HEIGHT / 2 }}
+            image={pin.icon ? { uri: pin.icon.uri } : undefined}
+            pinColor={pin.icon ? undefined : colors.crumb}
+            anchor={pin.icon ? { x: 0.5, y: 1 } : undefined}
+            centerOffset={pin.icon ? { x: 0, y: -MAP_PIN_HEIGHT / 2 } : undefined}
             onPress={() => selectPin(pin.id)}
           />
         ))}
@@ -203,13 +204,13 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
         colorScheme={GoogleMaps.MapColorScheme.LIGHT}
         properties={googleMapProperties}
         uiSettings={googleMapUi}
-        markers={drawnPins.map((pin) => ({
+        markers={pins.map((pin) => ({
           id: pin.id,
           title: pin.title,
           snippet: pin.snippet,
           coordinates: { latitude: pin.latitude, longitude: pin.longitude },
           icon: pin.icon?.icon,
-          anchor: { x: 0.5, y: 1 },
+          anchor: pin.icon ? { x: 0.5, y: 1 } : undefined,
         }))}
         onMarkerClick={(marker) => selectPin(marker.id)}
       />

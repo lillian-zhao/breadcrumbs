@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 
 import { toDayParam } from '@/models/calendar';
 import { ProfileCalendar } from '@/views/components/ProfileCalendar';
+import { TourAnchor } from '@/views/components/TourOverlay';
 import {
   ActionCard,
   Avatar,
@@ -59,7 +60,8 @@ export default function ProfileView() {
       </HeroTitle>
 
       <View style={styles.profileHeader}>
-        <Pressable
+        <TourAnchor id="profile-avatar">
+          <Pressable
           onPress={() => router.push('/settings')}
           accessibilityRole="button"
           accessibilityLabel="Open profile settings"
@@ -75,7 +77,8 @@ export default function ProfileView() {
               </View>
             }
           />
-        </Pressable>
+          </Pressable>
+        </TourAnchor>
         <Text style={styles.name}>{currentUser?.name}</Text>
         <View style={styles.stats}>
           {stats.flatMap((stat, index) => [

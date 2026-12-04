@@ -7,8 +7,7 @@ import { useKeyboardVisible } from '@/viewModels/useKeyboardVisible';
 import { LocationMap } from '@/views/components/LocationMap';
 import { PlaceSearchDropdown } from '@/views/components/PlaceSearchDropdown';
 import { formatLoggedDay, parseDayParam } from '@/models/calendar';
-import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SearchField, SectionHeading } from '@/views/components/ui';
-import { nearbyPlaces } from '@/models/mockData';
+import { Button, Caption, Card, ListRow, PageHeader, Pill, Screen, SearchField } from '@/views/components/ui';
 import { usePlaceSearch } from '@/viewModels/usePlaceSearch';
 import { setPendingLocation } from '@/viewModels/pending-location';
 import { colors, fonts } from '@/views/theme';
@@ -28,21 +27,16 @@ function toSuggestion(place: PlaceSearchResult): Suggestion {
 export default function ChooseLocationView() {
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const selectedDay = parseDayParam(dateParam) ?? new Date();
-  const [query, setQuery] = useState('Cafe');
+  const [query, setQuery] = useState('');
   const { results, loading } = usePlaceSearch(query);
   const keyboardVisible = useKeyboardVisible();
   const [searchFocused, setSearchFocused] = useState(false);
   // Google Maps-style suggestions while typing; they close with the keyboard.
   const showDropdown = searchFocused && keyboardVisible && query.trim().length > 0;
 
-  const suggestions: Suggestion[] =
-    results.length > 0
-      ? results.map(toSuggestion)
-      : nearbyPlaces.map((place) => ({ id: place.id, name: place.name, subtitle: place.subtitle }));
-
-  // The place itself, so a later search doesn't silently change what was picked.
+  // Keep the place itself so a later search doesn't silently change what was picked.
   const [picked, setPicked] = useState<Suggestion | null>(null);
-  const selected = picked ?? suggestions[0];
+  const selected = picked;
 
   const pickFromSearch = (place: PlaceSearchResult) => {
     setPicked(toSuggestion(place));
@@ -65,17 +59,7 @@ export default function ChooseLocationView() {
   };
 
   return (
-    <Screen
-      edge="safeArea"
-      topOffset={24}
-      paddingHorizontal={24}
-      footer={(
-        <View style={styles.actions}>
-          <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
-          <Button label={selected ? 'Use ' + selected.name : 'Choose location'} fill onPress={confirm} />
-        </View>
-      )}
-    >
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Add a Crumb' }}
         title={{ title: 'A little stop', fontSize: 44, lineHeight: 49.28 }}
@@ -111,23 +95,29 @@ export default function ChooseLocationView() {
           style={styles.miniMap}
         />
 
-        <SectionHeading label="nearby places" fontSize={19} ruleOpacity={0.6} />
-        <Card>
-          <View style={styles.selectedHead}>
-            <Text style={styles.selectedName}>{selected?.name ?? 'Pick a place'}</Text>
-            <Pill label={loading ? 'Searching…' : 'Selected'} tone="selected" />
-          </View>
-          {selected && <Text style={styles.selectedSubtitle}>{selected.subtitle}</Text>}
-        </Card>
-
-        {suggestions
-          .filter((s) => s.id !== selected?.id)
-          .map((s) => (
-            <ListRow key={s.id} title={s.name} subtitle={s.subtitle} actionLabel="Choose" onAction={() => setPicked(s)} />
-          ))}
-
-        {loading && <Caption>Searching places…</Caption>}
-        <Caption>Not the right spot? Search a place name to refine nearby results.</Caption>
+        {selected ? (
+          <>
+            <Card>
+              <View style={styles.selectedHead}>
+                <Text style={styles.selectedName}>{selected.name}</Text>
+                <Pill label={loading ? 'Searching…' : 'Selected'} tone="selected" />
+              </View>
+              <Text style={styles.selectedSubtitle}>{selected.subtitle}</Text>
+            </Card>
+            <View style={styles.actions}>
+              <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
+              <Button label={'Use ' + selected.name} fill onPress={confirm} />
+            </View>
+          </>
+        ) : (
+          <>
+            <Caption>Search a place and pick it from the dropdown above the map.</Caption>
+            <View style={styles.actions}>
+              <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
+              <Button label="Choose location" fill disabled />
+            </View>
+          </>
+        )}
       </View>
     </Screen>
   );
