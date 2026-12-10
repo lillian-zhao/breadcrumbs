@@ -357,6 +357,7 @@ export function createApi(options: ApiOptions) {
           friendId: f.friendId,
           tag: latest.placeName,
           date: displayDate(latest.visitedAt),
+          day: localDateKey(latest.visitedAt),
           photo: firstPhotoId ? await toPhoto(firstPhotoId) : null,
         });
       }

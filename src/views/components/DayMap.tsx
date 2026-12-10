@@ -1,18 +1,20 @@
+import { Image } from 'expo-image';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { emptyPhoto } from '@/models/photos';
 import type { Photo } from '@/models/types';
 import { useFriendsMapCrumbs, useMyCrumbs } from '@/viewModels/crumbs';
 import { useCurrentUser } from '@/viewModels/users';
-import { Avatar } from '@/views/components/ui';
+import { Avatar, Caption } from '@/views/components/ui';
 import { colors, fonts } from '@/views/theme';
 
 import type { FriendMapCrumb, MapCrumb } from '@/viewModels/crumbs';
 
 import { appleMapProperties, appleMapUi, googleMapProperties, googleMapUi } from './map-style';
-import { MAP_PIN_HEIGHT, MapPinStudio, type MapPinImage, type MapPinPerson } from './MapPinStudio';
+import { MapPinStudio, mapPinDisplaySize, type MapPinImage, type MapPinPerson } from './MapPinStudio';
 
 type Variant = 'mine' | 'friends' | 'all' | 'friend';
 
@@ -50,6 +52,8 @@ type Pin = {
   friendId?: string;
   crumbId: string;
   ownerId?: string;
+  /** Key in `pinImages` / `scaledPins` for this marker’s face. */
+  iconId?: string;
   icon?: MapPinImage;
 };
 
@@ -58,18 +62,53 @@ const DEFAULT_CENTER = { latitude: 40.4406, longitude: -79.9959 };
 /** Real map (Apple Maps on iOS, Google Maps on Android) with crumb markers. */
 export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDate, toDate }: Props) {
   const isIOSBefore18 = Platform.OS === 'ios' && Number(Platform.Version) < 18;
-  const { data: currentUser } = useCurrentUser();
-  const { data: myCrumbs = [] } = useMyCrumbs(!crumbs);
-  const { data: friendsCrumbs = EMPTY_FRIEND_CRUMBS } = useFriendsMapCrumbs(
+  const { data: currentUser, loading: userLoading } = useCurrentUser();
+  const needsOwnCrumbs = !crumbs && (variant === 'mine' || variant === 'all');
+  const needsFriendCrumbs = variant === 'friends' || variant === 'all' || variant === 'friend';
+  const { data: myCrumbs = [], loading: myLoading } = useMyCrumbs(needsOwnCrumbs);
+  const { data: friendsCrumbs = EMPTY_FRIEND_CRUMBS, loading: friendsLoading } = useFriendsMapCrumbs(
     variant === 'friend' ? friendId : undefined,
-    variant === 'friends' || variant === 'all' || variant === 'friend',
+    needsFriendCrumbs,
   );
   const [pinImages, setPinImages] = useState<Record<string, MapPinImage>>({});
+  const [scaledPins, setScaledPins] = useState<Record<string, MapPinImage>>({});
+  const [cameraZoom, setCameraZoom] = useState(12);
   const [legendExpanded, setLegendExpanded] = useState(true);
   const [compatibleMaps, setCompatibleMaps] = useState<typeof import('react-native-maps')>();
+  const scaleRequest = useRef(0);
   const rememberPin = useCallback((id: string, image: MapPinImage) => {
     setPinImages((current) => (current[id]?.uri === image.uri ? current : { ...current, [id]: image }));
   }, []);
+  const pinSize = useMemo(() => mapPinDisplaySize(cameraZoom), [cameraZoom]);
+  const updateZoom = useCallback((zoom: number) => {
+    setCameraZoom((current) => (Math.abs(current - zoom) < 0.2 ? current : zoom));
+  }, []);
+
+  useEffect(() => {
+    const entries = Object.entries(pinImages);
+    if (entries.length === 0) {
+      setScaledPins({});
+      return;
+    }
+    const requestId = ++scaleRequest.current;
+    let cancelled = false;
+    void Promise.all(
+      entries.map(async ([id, image]) => {
+        const scaled = await scaleMapPin(image.uri, pinSize.width, pinSize.height);
+        return [id, scaled] as const;
+      }),
+    )
+      .then((scaled) => {
+        if (cancelled || requestId !== scaleRequest.current) return;
+        setScaledPins(Object.fromEntries(scaled));
+      })
+      .catch((error) => {
+        console.warn('[DayMap] Could not scale map pins for zoom', error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pinImages, pinSize.width, pinSize.height]);
 
   useEffect(() => {
     if (!isIOSBefore18) return;
@@ -114,16 +153,20 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
 
   let pins: Pin[] = [];
   if (variant === 'mine' || variant === 'all') {
-    pins = ownCrumbs.map((crumb) => ({
-      id: crumb.id,
-      crumbId: crumb.id,
-      ownerId: currentUser?.id,
-      title: crumb.placeName,
-      snippet: crumb.city,
-      latitude: crumb.latitude,
-      longitude: crumb.longitude,
-      icon: variant === 'mine' ? pinImages[crumb.id] : currentUser ? pinImages[currentUser.id] : undefined,
-    }));
+    pins = ownCrumbs.map((crumb) => {
+      const iconId = variant === 'mine' ? crumb.id : currentUser?.id;
+      return {
+        id: crumb.id,
+        crumbId: crumb.id,
+        ownerId: currentUser?.id,
+        title: crumb.placeName,
+        snippet: crumb.city,
+        latitude: crumb.latitude,
+        longitude: crumb.longitude,
+        iconId,
+        icon: iconId ? (scaledPins[iconId] ?? pinImages[iconId]) : undefined,
+      };
+    });
   }
   if (variant === 'friends' || variant === 'all' || variant === 'friend') {
     pins = [...pins, ...friendsCrumbs.filter((crumb) => isInDateRange(crumb.visitedAt, fromDate, toDate)).map((crumb) => ({
@@ -135,9 +178,18 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
       latitude: crumb.latitude,
       longitude: crumb.longitude,
       friendId: crumb.friendId,
-      icon: pinImages[crumb.friendId],
+      iconId: crumb.friendId,
+      icon: scaledPins[crumb.friendId] ?? pinImages[crumb.friendId],
     }))];
   }
+
+  const crumbsLoading =
+    (needsOwnCrumbs && myLoading)
+    || (needsFriendCrumbs && friendsLoading)
+    || (variant === 'all' && userLoading);
+  const pinIdsNeeded = [...new Set(people.map((person) => person.id))];
+  const pinsReady = pinIdsNeeded.every((id) => pinImages[id]);
+  const mapReady = !crumbsLoading && pinsReady;
 
   const first = pins[0];
   const center = first ? { latitude: first.latitude, longitude: first.longitude } : DEFAULT_CENTER;
@@ -146,6 +198,7 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
     const pin = pins.find((item) => item.id === id);
     if (pin) onSelectPin?.(pin.crumbId, pin.friendId);
   };
+  // Never mount markers until their photo pins are ready — avoids blank/white icons.
   const drawnPins = pins.filter((pin): pin is Pin & { icon: MapPinImage } => pin.icon !== undefined);
 
   let map: ReactNode;
@@ -161,18 +214,18 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
         style={StyleSheet.absoluteFill}
         mapType="mutedStandard"
         initialRegion={{ ...center, latitudeDelta, longitudeDelta }}
+        onRegionChangeComplete={(region) => updateZoom(zoomFromLatitudeDelta(region.latitudeDelta))}
       >
-        {pins.map((pin) => (
+        {drawnPins.map((pin) => (
           <CompatibleMarker
-            key={pin.id}
+            key={`${pin.id}:${pinSize.width}`}
             identifier={pin.id}
             coordinate={{ latitude: pin.latitude, longitude: pin.longitude }}
             title={pin.title}
             description={pin.snippet}
-            image={pin.icon ? { uri: pin.icon.uri } : undefined}
-            pinColor={pin.icon ? undefined : colors.crumb}
-            anchor={pin.icon ? { x: 0.5, y: 1 } : undefined}
-            centerOffset={pin.icon ? { x: 0, y: -MAP_PIN_HEIGHT / 2 } : undefined}
+            image={{ uri: pin.icon.uri }}
+            anchor={{ x: 0.5, y: 1 }}
+            centerOffset={{ x: 0, y: -pinSize.height / 2 }}
             onPress={() => selectPin(pin.id)}
           />
         ))}
@@ -190,10 +243,11 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
           id: pin.id,
           title: pin.title,
           coordinates: { latitude: pin.latitude, longitude: pin.longitude },
-          icon: pin.icon?.icon,
+          icon: pin.icon.icon,
           anchor: { x: 0.5, y: 1 },
         }))}
         onAnnotationClick={(annotation) => selectPin(annotation.id)}
+        onCameraMove={({ zoom }) => updateZoom(zoom)}
       />
     );
   } else {
@@ -204,15 +258,16 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
         colorScheme={GoogleMaps.MapColorScheme.LIGHT}
         properties={googleMapProperties}
         uiSettings={googleMapUi}
-        markers={pins.map((pin) => ({
+        markers={drawnPins.map((pin) => ({
           id: pin.id,
           title: pin.title,
           snippet: pin.snippet,
           coordinates: { latitude: pin.latitude, longitude: pin.longitude },
-          icon: pin.icon?.icon,
-          anchor: pin.icon ? { x: 0.5, y: 1 } : undefined,
+          icon: pin.icon.icon,
+          anchor: { x: 0.5, y: 1 },
         }))}
         onMarkerClick={(marker) => selectPin(marker.id)}
+        onCameraMove={({ zoom }) => updateZoom(zoom)}
       />
     );
   }
@@ -221,9 +276,46 @@ export function DayMap({ variant = 'mine', friendId, onSelectPin, crumbs, fromDa
     <View style={styles.container}>
       <MapPinStudio people={people} onPin={rememberPin} />
       <View style={styles.map}>{map}</View>
-      {variant !== 'mine' && (
+      {!mapReady ? <MapLoadingOverlay /> : null}
+      {variant !== 'mine' && mapReady && (
         <FriendsLegend entries={legendEntries} expanded={legendExpanded} onToggle={() => setLegendExpanded((expanded) => !expanded)} />
       )}
+    </View>
+  );
+}
+
+async function scaleMapPin(uri: string, width: number, height: number): Promise<MapPinImage> {
+  const rendered = await ImageManipulator.manipulate(uri).resize({ width, height }).renderAsync();
+  const saved = await rendered.saveAsync({ format: SaveFormat.PNG, compress: 1 });
+  const icon = await Image.loadAsync(saved.uri);
+  return { icon, uri: saved.uri };
+}
+
+function zoomFromLatitudeDelta(latitudeDelta: number) {
+  if (!(latitudeDelta > 0)) return 12;
+  return Math.log2(360 / latitudeDelta);
+}
+
+function MapLoadingOverlay() {
+  const [pulse] = useState(() => new Animated.Value(0.45));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.45, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
+  return (
+    <View style={styles.loadingOverlay} pointerEvents="none">
+      <Animated.View style={[styles.loadingCard, { opacity: pulse }]}>
+        <ActivityIndicator color={colors.crumb} />
+        <Caption>Loading map…</Caption>
+      </Animated.View>
     </View>
   );
 }
@@ -290,6 +382,21 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 1,
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(239, 234, 215, 0.82)',
+  },
+  loadingCard: {
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+    borderRadius: 16,
+    backgroundColor: colors.cream,
   },
   legend: {
     position: 'absolute',

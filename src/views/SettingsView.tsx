@@ -22,6 +22,7 @@ import {
   updateAutoCrumbConfig,
   type AutoCrumbZone,
 } from '@/models/auto-crumbs';
+import { ensureAutoCrumbNotificationPermission } from '@/models/auto-crumb-notifications';
 import { colors, fonts, shadows } from '@/views/theme';
 import { useSession } from '@/viewModels/SessionContext';
 
@@ -127,6 +128,10 @@ export default function SettingsView() {
         try {
           const photos = await requestPermissionsAsync(false, ['photo']);
           setPhotoPermission(photos.status === 'granted');
+          const notificationsAllowed = await ensureAutoCrumbNotificationPermission();
+          if (!notificationsAllowed) {
+            console.warn('[AutoCrumb] Notification permission was not granted; crumbs will still save.');
+          }
           await startAutoCrumbTracking();
           await updatePreferences({ autoCrumbsEnabled: true });
         } catch (error) {
@@ -341,7 +346,7 @@ export default function SettingsView() {
           <View style={styles.settingGroup}>
             <Text style={styles.settingTitle}>time at a place</Text>
             <View style={styles.optionRow}>
-              {[30, 60, 120, 180].map((minutes) => (
+              {[5, 30, 60, 120, 180].map((minutes) => (
                 <Pill
                   key={minutes}
                   label={minutes < 60 ? `${minutes} min` : `${minutes / 60} hr`}

@@ -33,6 +33,14 @@
       "expo-router",
       "expo-maps",
       [
+        "expo-notifications",
+        {
+          "color": "#e95a35",
+          "defaultChannel": "auto-crumbs",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Allow Breadcrumbs to identify places where you spend time.",

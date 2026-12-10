@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { PhotoCropper, type PhotoCropperHandle } from '@/views/components/PhotoCropper';
 import { Button, Caption, Card, PageHeader, Photo, Pill, Screen } from '@/views/components/ui';
 import { updateProfile, useCurrentUser } from '@/viewModels/users';
-import { PHOTO_COMPRESSION_QUALITY, pickImageFromLibrary } from '@/models/image-picker';
+import { PHOTO_COMPRESSION_QUALITY, pickImagesFromLibrary } from '@/models/image-picker';
 import { addPendingPhoto } from '@/viewModels/pending-photos';
 import { exportImage, rotateImage, type EditableImage } from '@/models/photo-edit';
 import { uploadPhoto } from '@/models/upload';
@@ -17,6 +17,7 @@ const FRAME_HEIGHT = 320;
 export default function EditPhotoView() {
   const { from: fromParam } = useLocalSearchParams<{ from?: string }>();
   const fromProfile = (Array.isArray(fromParam) ? fromParam[0] : fromParam) === 'profile';
+  const fromCrumb = !fromProfile;
   const { data: currentUser } = useCurrentUser();
   const [image, setImage] = useState<EditableImage>();
   const [rotated, setRotated] = useState(false);
@@ -24,19 +25,41 @@ export default function EditPhotoView() {
   const [rotating, setRotating] = useState(false);
   const [cropping, setCropping] = useState(false);
   const [saveError, setSaveError] = useState<string>();
+  const [saving, setSaving] = useState(false);
   const cropper = useRef<PhotoCropperHandle>(null);
   const hasOriginalPhoto = fromProfile && currentUser?.avatar.source != null;
-  const showsPhoto = image != null || hasOriginalPhoto;
   const [tool, setTool] = useState<Tool>('crop');
 
-  const replacePhoto = async () => {
+  const choosePhotos = async () => {
     setPicking(true);
+    setSaveError(undefined);
     try {
-      const picked = await pickImageFromLibrary();
-      if (picked) {
-        setImage(picked);
-        setRotated(false);
+      const picked = await pickImagesFromLibrary({
+        multiple: fromCrumb,
+        selectionLimit: fromCrumb ? 20 : 1,
+      });
+      if (picked.length === 0) return;
+
+      if (fromCrumb && picked.length > 1) {
+        setSaving(true);
+        try {
+          for (const asset of picked) {
+            const { photoId } = await uploadPhoto(asset.uri);
+            addPendingPhoto(photoId, asset.uri);
+          }
+          router.back();
+        } catch (error) {
+          console.warn(error);
+          setSaveError(error instanceof Error ? error.message : 'Could not upload these photos. Try again.');
+        } finally {
+          setSaving(false);
+        }
+        return;
       }
+
+      setImage(picked[0]);
+      setRotated(false);
+      setTool('crop');
     } finally {
       setPicking(false);
     }
@@ -56,8 +79,6 @@ export default function EditPhotoView() {
       setRotating(false);
     }
   };
-
-  const [saving, setSaving] = useState(false);
 
   const save = async () => {
     if (!image) {
@@ -82,7 +103,9 @@ export default function EditPhotoView() {
   };
 
   const toolHint = !image
-    ? 'Add a photo to crop or rotate it. The original photo stays in your library.'
+    ? fromCrumb
+      ? 'Choose one photo to crop, or several at once to attach them as-is.'
+      : 'Add a photo to crop or rotate it. The original photo stays in your library.'
     : tool === 'crop'
       ? 'Pinch to zoom and drag inside the frame to reframe. The original photo stays in your library.'
       : 'Rotate turns the photo in place. Save to keep this version with the crumb.';
@@ -91,8 +114,14 @@ export default function EditPhotoView() {
     <Screen edge="safeArea" topOffset={24} paddingHorizontal={24} scrollEnabled={!cropping}>
       <PageHeader
         back={{ label: fromProfile ? 'Profile' : 'Add a Crumb' }}
-        title={{ title: 'Edit this photo.', fontSize: 44, lineHeight: 49.28 }}
-        subtitle={fromProfile ? 'Profile photo · Preview before saving' : 'A crumb from today · Preview to crop'}
+        title={{ title: image ? 'Edit this photo.' : 'Add photos.', fontSize: 44, lineHeight: 49.28 }}
+        subtitle={
+          fromProfile
+            ? 'Profile photo · Preview before saving'
+            : image
+              ? 'A crumb from today · Preview to crop'
+              : 'Pick one or many photos for this crumb'
+        }
         style={styles.header}
       />
 
@@ -112,58 +141,79 @@ export default function EditPhotoView() {
           <Photo photo={currentUser.avatar} style={styles.hero} />
         ) : (
           <Pressable
-            onPress={picking ? undefined : replacePhoto}
+            onPress={picking || saving ? undefined : () => void choosePhotos()}
             accessibilityRole="button"
-            style={({ pressed }) => pressed && styles.pressed}>
+            style={({ pressed }) => pressed && styles.pressed}
+          >
             <Card style={styles.placeholder}>
-              <Caption align="center">{picking ? 'Opening library…' : 'No photo selected.\nTap to choose a photo.'}</Caption>
+              <Caption align="center">
+                {picking
+                  ? 'Opening library…'
+                  : saving
+                    ? 'Uploading photos…'
+                    : fromCrumb
+                      ? 'No photos selected.\nTap to choose one or more.'
+                      : 'No photo selected.\nTap to choose a photo.'}
+              </Caption>
             </Card>
           </Pressable>
         )}
 
-        {/* Only usable once a photo is showing; with no photo, the empty box above is the way to pick one. */}
-        <Pill
-          label={picking ? 'Opening library…' : 'Replace photo'}
-          icon={require('@assets/icons/camera.svg')}
-          tintIcons
-          tone={showsPhoto ? 'default' : 'muted'}
-          onPress={showsPhoto && !picking ? replacePhoto : undefined}
-        />
+        {image ? (
+          <>
+            <Pill
+              label={picking ? 'Opening library…' : 'Replace photo'}
+              icon={require('@assets/icons/camera.svg')}
+              tintIcons
+              tone="default"
+              onPress={picking || saving ? undefined : () => void choosePhotos()}
+            />
 
-        <View style={styles.tools}>
+            <View style={styles.tools}>
+              <Pill
+                label="Crop"
+                tone={tool === 'crop' ? 'selected' : 'default'}
+                onPress={() => setTool('crop')}
+              />
+              <Pill
+                label="Rotate"
+                tone={tool === 'rotate' ? 'selected' : 'default'}
+                onPress={() => setTool('rotate')}
+              />
+            </View>
+            {tool === 'rotate' ? (
+              <View style={styles.tools}>
+                <Pill
+                  label={rotating ? 'Rotating…' : 'Rotate left'}
+                  size="chip"
+                  onPress={rotating ? undefined : () => void rotate(-90)}
+                />
+                <Pill
+                  label={rotating ? 'Rotating…' : 'Rotate right'}
+                  size="chip"
+                  onPress={rotating ? undefined : () => void rotate(90)}
+                />
+              </View>
+            ) : null}
+          </>
+        ) : hasOriginalPhoto ? (
           <Pill
-            label="Crop"
-            tone={image && tool === 'crop' ? 'selected' : image ? 'default' : 'muted'}
-            onPress={image ? () => setTool('crop') : undefined}
+            label={picking ? 'Opening library…' : 'Replace photo'}
+            icon={require('@assets/icons/camera.svg')}
+            tintIcons
+            tone="default"
+            onPress={picking || saving ? undefined : () => void choosePhotos()}
           />
-          <Pill
-            label="Rotate"
-            tone={image && tool === 'rotate' ? 'selected' : image ? 'default' : 'muted'}
-            onPress={image ? () => setTool('rotate') : undefined}
-          />
-        </View>
-        {image && tool === 'rotate' ? (
-          <View style={styles.tools}>
-            <Pill
-              label={rotating ? 'Rotating…' : 'Rotate left'}
-              size="chip"
-              onPress={rotating ? undefined : () => rotate(-90)}
-            />
-            <Pill
-              label={rotating ? 'Rotating…' : 'Rotate right'}
-              size="chip"
-              onPress={rotating ? undefined : () => rotate(90)}
-            />
-          </View>
         ) : null}
+
         <Caption>{toolHint}</Caption>
 
         <View style={styles.actions}>
           <Button label="Cancel" variant="secondary" fill onPress={() => router.back()} />
           <Button
-            label={saving ? 'Saving…' : fromProfile ? 'Save photo' : 'Save to day'}
+            label={saving ? (image ? 'Saving…' : 'Uploading…') : fromProfile ? 'Save photo' : 'Save to day'}
             fill
-            onPress={saving || rotating ? undefined : save}
+            onPress={saving || rotating || picking || !image ? undefined : () => void save()}
           />
         </View>
         {saveError ? <Caption>{saveError}</Caption> : null}

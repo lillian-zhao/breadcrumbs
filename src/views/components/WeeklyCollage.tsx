@@ -7,11 +7,12 @@ import { Photo } from './ui';
 
 type Frame = { top: number; left: number; width: number; height: number };
 
-const gap = 6;
+const gap = 0;
+export const WEEKLY_COLLAGE_MAX_PHOTOS = 50;
 
-/** Up to four real photos, sized to the parent. Empty slots are not drawn. */
+/** Real photos only, filling the board. Sparse weeks expand; dense weeks grid up to 50. */
 export function WeeklyCollage({ photos }: { photos: PhotoData[] }) {
-  const shown = photos.slice(0, 4);
+  const shown = photos.filter((photo) => photo.source).slice(0, WEEKLY_COLLAGE_MAX_PHOTOS);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const frames = box.width > 0 && box.height > 0 ? layout(shown.length, box.width, box.height) : [];
 
@@ -24,14 +25,25 @@ export function WeeklyCollage({ photos }: { photos: PhotoData[] }) {
       }}
     >
       {shown.map((photo, index) =>
-        frames[index] ? <Photo key={index} photo={photo} radius={8} style={[styles.tile, frames[index]]} /> : null,
+        frames[index] ? <Photo key={index} photo={photo} radius={0} style={[styles.tile, frames[index]]} /> : null,
       )}
     </View>
   );
 }
 
+function columnsFor(count: number) {
+  if (count <= 4) return 2;
+  if (count <= 9) return 3;
+  if (count <= 16) return 4;
+  if (count <= 25) return 5;
+  if (count <= 36) return 6;
+  return 7;
+}
+
 function layout(count: number, width: number, height: number): Frame[] {
-  if (count <= 1) return [{ top: 0, left: 0, width, height }];
+  if (count <= 0) return [];
+
+  if (count === 1) return [{ top: 0, left: 0, width, height }];
 
   if (count === 2) {
     const tile = (width - gap) / 2;
@@ -52,14 +64,30 @@ function layout(count: number, width: number, height: number): Frame[] {
     ];
   }
 
-  const tileWidth = (width - gap) / 2;
-  const tileHeight = (height - gap) / 2;
-  return [0, 1, 2, 3].map((index) => ({
-    top: index < 2 ? 0 : tileHeight + gap,
-    left: index % 2 === 0 ? 0 : tileWidth + gap,
-    width: tileWidth,
-    height: tileHeight,
-  }));
+  const cols = columnsFor(count);
+  const rows = Math.ceil(count / cols);
+  const rowHeight = (height - gap * (rows - 1)) / rows;
+  const frames: Frame[] = [];
+  let index = 0;
+
+  for (let row = 0; row < rows; row += 1) {
+    const remaining = count - index;
+    const colsInRow = row === rows - 1 ? remaining : cols;
+    const tileWidth = (width - gap * (colsInRow - 1)) / colsInRow;
+    const top = row * (rowHeight + gap);
+
+    for (let col = 0; col < colsInRow; col += 1) {
+      frames.push({
+        top,
+        left: col * (tileWidth + gap),
+        width: tileWidth,
+        height: rowHeight,
+      });
+      index += 1;
+    }
+  }
+
+  return frames;
 }
 
 const styles = StyleSheet.create({

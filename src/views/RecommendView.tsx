@@ -21,14 +21,18 @@ export default function RecommendView() {
     <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
       <PageHeader
         back={{ label: 'Friends' }}
-        title={{ title: 'Friends’ bookmarks', fontSize: 44, lineHeight: 49.28 }}
-        subtitle="Locations with crumbs they’ve shared with you"
+        title={{ title: 'Recs', fontSize: 60, lineHeight: 69, ornaments: 'friends' }}
+        subtitle="Places your friends have bookmarked and shared with you"
         style={styles.header}
       />
 
       <View style={styles.content}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search friends’ saved locations" />
-        <SectionHeading label="bookmarked locations" fontSize={19} ruleOpacity={0.6} />
+        <SearchField value={query} onChangeText={setQuery} placeholder="Search places" />
+        <SectionHeading
+          label={results.length === 1 ? '1 matching place' : `${results.length} matching places`}
+          fontSize={19}
+          ruleOpacity={0.6}
+        />
         {results.map((location) => (
           <PlaceCard
             key={`${location.friendId}:${location.id}`}

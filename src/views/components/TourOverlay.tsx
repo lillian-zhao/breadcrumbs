@@ -73,10 +73,10 @@ const steps: TourStep[] = [
     href: '/',
     target: 'home-note',
     place: 'below',
-    radius: 14,
+    radius: 28,
     kicker: 'HOME',
     title: 'Start here each day',
-    body: 'Tap the highlighted “note today’s crumb!” button.',
+    body: 'Tap the highlighted “leave today’s crumb!” button.',
     skip: 'Skip tour',
   },
   {
@@ -153,7 +153,7 @@ const steps: TourStep[] = [
     radius: 12,
     kicker: 'PEOPLE',
     title: 'Friends',
-    body: 'Tap People in the bar below. This is where you can see your friends and their crumbs.',
+    body: 'Tap People in the bar below to see friends’ recent highlights and recommendations.',
     skip: 'Skip tour',
   },
   {
@@ -164,7 +164,7 @@ const steps: TourStep[] = [
     radius: 12,
     kicker: 'PROFILE',
     title: 'Your profile',
-    body: 'Tap Profile in the bar below.',
+    body: 'Tap Profile in the bar below. Your friends list lives here under the friends count.',
     skip: 'Skip tour',
   },
   {

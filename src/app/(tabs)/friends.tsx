@@ -1,1 +1,1 @@
-export { default } from '@/views/FriendsView';
+export { default } from '@/views/FriendsFeedView';

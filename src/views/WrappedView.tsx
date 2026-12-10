@@ -3,13 +3,11 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoggedDay } from '@/models/calendar';
 import { DayMap } from '@/views/components/DayMap';
+import { WeeklyCollage, WEEKLY_COLLAGE_MAX_PHOTOS } from '@/views/components/WeeklyCollage';
 import { Button, Caption, Card, ListRow, PageHeader, Photo, Pill, Screen, SectionHeading } from '@/views/components/ui';
-import { emptyPhoto } from '@/models/photos';
 import { useWeeklyCrumbs } from '@/viewModels/crumbs';
 import type { WeeklyCrumb } from '@/viewModels/crumbs';
 import { colors, fonts, radii } from '@/views/theme';
-
-const collageHeights = [156, 108, 108, 156] as const;
 
 function dateFromKey(key: string) {
   const [year, month, day] = key.split('-').map(Number);
@@ -43,7 +41,9 @@ export default function WrappedView() {
   const mapCrumbs = crumbs.filter((crumb): crumb is WeeklyCrumb & { latitude: number; longitude: number } =>
     typeof crumb.latitude === 'number' && typeof crumb.longitude === 'number',
   );
-  const heroPhotos = crumbs.flatMap((crumb) => crumb.photo ? [crumb.photo] : []).slice(0, 4);
+  const heroPhotos = crumbs
+    .flatMap((crumb) => (crumb.photo?.source ? [crumb.photo] : []))
+    .slice(0, WEEKLY_COLLAGE_MAX_PHOTOS);
   const title = friendId ? 'Their week.' : 'Your week.';
 
   return (
@@ -58,15 +58,11 @@ export default function WrappedView() {
       <View style={styles.content}>
         <Pill label={loading ? 'Gathering this week’s crumbs' : `${crumbs.length} crumb${crumbs.length === 1 ? '' : 's'} this week`} />
 
-        <View style={styles.collage} accessibilityLabel="Images attached to this week's crumbs">
-          {[0, 1].map((column) => (
-            <View key={column} style={styles.strip}>
-              {[column, column + 2].map((index) => (
-                <Photo key={index} photo={heroPhotos[index] ?? emptyPhoto} style={{ height: collageHeights[index] }} />
-              ))}
-            </View>
-          ))}
-        </View>
+        {heroPhotos.length > 0 ? (
+          <View style={styles.collage} accessibilityLabel="Images attached to this week's crumbs">
+            <WeeklyCollage photos={heroPhotos} />
+          </View>
+        ) : null}
 
         <Text style={styles.headline}>The ordinary, remembered.</Text>
 
@@ -140,8 +136,7 @@ export default function WrappedView() {
 const styles = StyleSheet.create({
   header: { marginBottom: 24 },
   content: { gap: 22 },
-  collage: { flexDirection: 'row', gap: 6 },
-  strip: { flex: 1, gap: 6 },
+  collage: { height: 280, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.paper },
   headline: { fontFamily: fonts.display, fontSize: 32, lineHeight: 37.76, color: colors.ink },
   metrics: { flexDirection: 'row', gap: 16 },
   metric: { flex: 1, gap: 4 },

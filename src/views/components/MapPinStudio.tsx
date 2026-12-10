@@ -1,21 +1,34 @@
 import { Image, type ImageRef } from 'expo-image';
-import { useRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, G, ClipPath, Image as SvgImage, Path } from 'react-native-svg';
+import { captureRef } from 'react-native-view-shot';
 
 import type { Photo } from '@/models/types';
 
-const scale = 2;
-export const MAP_PIN_WIDTH = 68 * scale;
-export const MAP_PIN_HEIGHT = 84 * scale;
+// Capture large enough that zoomed-in map markers stay sharp when scaled down from this master.
+const scale = 3;
+export const MAP_PIN_WIDTH = 56 * scale;
+export const MAP_PIN_HEIGHT = 68 * scale;
 
-const centerX = MAP_PIN_WIDTH / 2;
-const headY = 32 * scale;
-const headRadius = 30 * scale;
-const photoRadius = 22 * scale;
-const ring = 3 * scale;
-const tail = 22 * scale;
-const tip = 2 * scale;
+/** Marker pixel size for a camera zoom level (bigger when zoomed in). */
+export function mapPinDisplaySize(zoom: number) {
+  const z = Number.isFinite(zoom) ? zoom : 12;
+  let factor = 0.45;
+  if (z >= 17) factor = 1;
+  else if (z >= 15) factor = 0.82;
+  else if (z >= 13) factor = 0.64;
+  else if (z >= 11) factor = 0.52;
+  return {
+    width: Math.max(36, Math.round(MAP_PIN_WIDTH * factor)),
+    height: Math.max(44, Math.round(MAP_PIN_HEIGHT * factor)),
+  };
+}
+
+const headSize = 48 * scale;
+const photoSize = 40 * scale;
+const ring = (headSize - photoSize) / 2;
+const tipHeight = 14 * scale;
+const tipWidth = 18 * scale;
 
 export type MapPinPerson = {
   id: string;
@@ -28,11 +41,7 @@ export type MapPinImage = {
   uri: string;
 };
 
-type SvgHandle = {
-  toDataURL: (callback: (base64: string) => void, options?: { width?: number; height?: number }) => void;
-};
-
-/** Draws each person's pin offscreen and hands back a bitmap the map can use. */
+/** Renders pins with expo-image (same path as avatars), then snapshots them for map markers. */
 export function MapPinStudio({
   people,
   onPin,
@@ -43,73 +52,91 @@ export function MapPinStudio({
   return (
     <View pointerEvents="none" collapsable={false} style={styles.studio}>
       {people.map((person) => (
-        <HiddenPin key={`${person.id}:${photoKey(person.photo)}`} person={person} onPin={onPin} />
+        <HiddenPin key={`${person.id}:${photoKey(person.photo)}:${person.color}`} person={person} onPin={onPin} />
       ))}
     </View>
   );
 }
 
 function HiddenPin({ person, onPin }: { person: MapPinPerson; onPin: (id: string, image: MapPinImage) => void }) {
-  const svgRef = useRef<SvgHandle>(null);
+  const viewRef = useRef<ComponentRef<typeof View>>(null);
   const capturedRef = useRef(false);
-  const href = photoHref(person.photo);
+  const source = photoSource(person.photo);
+  const [photoSettled, setPhotoSettled] = useState(!source);
 
-  const capture = () => {
-    if (capturedRef.current) return;
-    requestAnimationFrame(() => {
-      svgRef.current?.toDataURL((base64) => {
-        if (!base64 || capturedRef.current) return;
-        capturedRef.current = true;
-        const uri = `data:image/png;base64,${base64}`;
-        void Image.loadAsync(uri)
-          .then((icon) => onPin(person.id, { icon, uri }))
-          .catch(() => {
-            capturedRef.current = false;
+  useEffect(() => {
+    if (!photoSettled || capturedRef.current) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void (async () => {
+        if (!active || capturedRef.current || !viewRef.current) return;
+        try {
+          const uri = await captureRef(viewRef, {
+            format: 'png',
+            quality: 1,
+            result: 'tmpfile',
+            width: MAP_PIN_WIDTH,
+            height: MAP_PIN_HEIGHT,
           });
-      }, { width: MAP_PIN_WIDTH, height: MAP_PIN_HEIGHT });
-    });
-  };
+          if (!active || capturedRef.current) return;
+          const icon = await Image.loadAsync(uri);
+          if (!active || capturedRef.current) return;
+          capturedRef.current = true;
+          onPin(person.id, { icon, uri });
+        } catch (error) {
+          console.warn('[MapPin] Snapshot failed', person.id, error);
+        }
+      })();
+    }, 32);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [photoSettled, onPin, person.id]);
+
+  // If a remote photo never loads, still snapshot the empty face so the map can finish loading.
+  useEffect(() => {
+    if (!source || photoSettled) return;
+    const timeout = setTimeout(() => setPhotoSettled(true), 6000);
+    return () => clearTimeout(timeout);
+  }, [source, photoSettled]);
 
   return (
-    <Svg
-      ref={(node) => {
-        svgRef.current = node as SvgHandle | null;
-      }}
-      width={MAP_PIN_WIDTH}
-      height={MAP_PIN_HEIGHT}
-      viewBox={`0 0 ${MAP_PIN_WIDTH} ${MAP_PIN_HEIGHT}`}
-      onLayout={capture}
+    <View
+      ref={viewRef}
+      collapsable={false}
+      style={[styles.pin, { width: MAP_PIN_WIDTH, height: MAP_PIN_HEIGHT }]}
     >
-      <Path
-        d={`M${centerX} ${MAP_PIN_HEIGHT - tip} C${centerX} ${MAP_PIN_HEIGHT - tip} ${centerX - headRadius} ${headY + tail} ${centerX - headRadius} ${headY} A${headRadius} ${headRadius} 0 1 1 ${centerX + headRadius} ${headY} C${centerX + headRadius} ${headY + tail} ${centerX} ${MAP_PIN_HEIGHT - tip} ${centerX} ${MAP_PIN_HEIGHT - tip} Z`}
-        fill={person.color}
-      />
-      <Circle cx={centerX} cy={headY} r={photoRadius + ring} fill="#fff9eb" />
-      <Defs>
-        <ClipPath id="face">
-          <Circle cx={centerX} cy={headY} r={photoRadius} />
-        </ClipPath>
-      </Defs>
-      {href ? (
-        <G clipPath="url(#face)">
-          <SvgImage
-            href={href}
-            x={centerX - photoRadius}
-            y={headY - photoRadius}
-            width={photoRadius * 2}
-            height={photoRadius * 2}
-            preserveAspectRatio="xMidYMid slice"
-            onLoad={capture}
+      <View style={[styles.head, { width: headSize, height: headSize, borderRadius: headSize / 2, backgroundColor: person.color, padding: ring }]}>
+        {source ? (
+          <Image
+            source={source}
+            style={{ width: photoSize, height: photoSize, borderRadius: photoSize / 2, backgroundColor: '#e3d9bc' }}
+            contentFit="cover"
+            onLoad={() => setPhotoSettled(true)}
+            onError={() => setPhotoSettled(true)}
           />
-        </G>
-      ) : (
-        <Circle cx={centerX} cy={headY} r={photoRadius} fill="#e3d9bc" />
-      )}
-    </Svg>
+        ) : (
+          <View style={{ width: photoSize, height: photoSize, borderRadius: photoSize / 2, backgroundColor: '#e3d9bc' }} />
+        )}
+      </View>
+      <View
+        style={[
+          styles.tip,
+          {
+            borderLeftWidth: tipWidth / 2,
+            borderRightWidth: tipWidth / 2,
+            borderTopWidth: tipHeight,
+            borderTopColor: person.color,
+            marginTop: -2 * scale,
+          },
+        ]}
+      />
+    </View>
   );
 }
 
-function photoHref(photo: Photo): { uri: string } | number | null {
+function photoSource(photo: Photo): { uri: string } | number | null {
   const source = photo.source;
   if (!source) return null;
   if (typeof source === 'number') return source;
@@ -119,16 +146,34 @@ function photoHref(photo: Photo): { uri: string } | number | null {
 }
 
 function photoKey(photo: Photo) {
-  const href = photoHref(photo);
-  if (!href) return 'empty';
-  return typeof href === 'number' ? `asset-${href}` : href.uri;
+  const source = photoSource(photo);
+  if (!source) return 'empty';
+  return typeof source === 'number' ? `asset-${source}` : source.uri;
 }
 
 const styles = StyleSheet.create({
   studio: {
+    // Keep on-screen under the map so Android can snapshot real pixels (offscreen captures are blank).
     position: 'absolute',
     top: 0,
     left: 0,
     zIndex: 0,
+  },
+  pin: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  head: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  tip: {
+    width: 0,
+    height: 0,
+    backgroundColor: 'transparent',
+    borderStyle: 'solid',
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
   },
 });

@@ -103,7 +103,7 @@ export default function AddCrumbView() {
         )}
         {photos.length === 0 && <Caption>No photo selected.</Caption>}
         <Button
-          label={photos.length ? 'Add another photo' : 'Add photo'}
+          label={photos.length ? 'Add more photos' : 'Add photos'}
           variant="secondary"
           onPress={() => router.push('/edit-photo?from=crumb')}
         />

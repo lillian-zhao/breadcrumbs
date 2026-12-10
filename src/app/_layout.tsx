@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import '@/models/auto-crumb-notifications';
 import '@/models/auto-crumb-task';
 import { ConnectionsProvider } from '@/viewModels/ConnectionsContext';
 import { SessionProvider, useSession } from '@/viewModels/SessionContext';
@@ -23,7 +24,9 @@ export default function RootLayout() {
     Geom_700Bold,
   });
 
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded) {
+    return <View style={[styles.root, styles.boot]} />;
+  }
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -67,6 +70,7 @@ function RootNavigator() {
             <Stack.Screen name="linked-accounts" />
             <Stack.Screen name="log-day" />
             <Stack.Screen name="map-day/[id]" />
+            <Stack.Screen name="people" />
             <Stack.Screen name="pin/[id]" />
             <Stack.Screen name="place/[id]" />
             <Stack.Screen name="recommend" />
@@ -92,6 +96,7 @@ function RootNavigator() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  boot: { backgroundColor: colors.paper },
   // Blocks taps while we check whether this account still needs the first-run tour.
   gate: {
     position: 'absolute',

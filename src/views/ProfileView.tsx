@@ -88,7 +88,7 @@ export default function ProfileView() {
               style={styles.stat}
               accessibilityRole="button"
               onPress={
-                stat.label === 'friends' ? () => router.push('/friends' as Href) : undefined
+                stat.label === 'friends' ? () => router.push('/people' as Href) : undefined
               }
             >
               <Text style={styles.statValue}>{stat.value}</Text>

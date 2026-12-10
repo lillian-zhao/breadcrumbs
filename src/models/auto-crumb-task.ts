@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 
 import { api } from '@/models/api/client';
 import { getCurrentUserId } from '@/models/api/auth';
+import { notifyAutoCrumbCreated } from '@/models/auto-crumb-notifications';
 import { uploadPhoto } from '@/models/upload';
 
 import { AUTO_CRUMB_TASK, getAutoCrumbConfig, type AutoCrumbSession } from './auto-crumbs';
@@ -16,6 +17,9 @@ const MAX_LOCATION_ACCURACY_METERS = 65;
 const MAX_PHOTO_DISTANCE_METERS = 250;
 const PHOTO_MATCH_LOOKBACK_MS = 15 * 60 * 1000;
 const LOCATION_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
+/** Android often flushes a backlog of pings in one task run; never mint more than one crumb from that dump. */
+const MAX_CRUMBS_PER_BATCH = 1;
+const DEPARTURE_DISTANCE_METERS = 120;
 const actorFor = (userId: string) => ({ userId });
 const sessionFile = new File(Paths.document, 'auto-crumb-session.json');
 const locationRetryFile = new File(Paths.document, 'auto-crumb-location-retry.json');
@@ -95,6 +99,10 @@ function distanceMeters(a: Coordinates, b: Coordinates) {
   return 6_371_000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
 }
 
+function locationTimestamp(update: Location.LocationObject) {
+  return update.timestamp || Date.now();
+}
+
 async function matchingPhotos(session: AutoCrumbSession, until: Date): Promise<string[]> {
   try {
     const permission = await getPermissionsAsync(false, ['photo']);
@@ -168,15 +176,49 @@ async function createPrivateCrumb(userId: string, session: AutoCrumbSession, end
   const actor = actorFor(userId);
   logAutoCrumb('Creating private crumb', {
     stayedMinutes: Math.round((endTime.getTime() - session.startedAt) / 60_000),
+    startedAt: new Date(session.startedAt).toISOString(),
     endedAt: endTime.toISOString(),
+    latitude: session.latitude,
+    longitude: session.longitude,
   });
-  const [addresses, photoIds] = await Promise.all([
-    Location.reverseGeocodeAsync({ latitude: session.latitude, longitude: session.longitude }).catch(() => []),
-    matchingPhotos(session, endTime),
-  ]);
+
+  let addresses: Location.LocationGeocodedAddress[] = [];
+  let geocodeError: string | undefined;
+  try {
+    addresses = await Location.reverseGeocodeAsync({
+      latitude: session.latitude,
+      longitude: session.longitude,
+    });
+  } catch (error) {
+    geocodeError = error instanceof Error ? error.message : String(error);
+  }
+
   const address = addresses[0];
   const city = address?.city || address?.subregion || address?.region || 'Unknown place';
   const placeName = address?.name || address?.street || address?.district || city;
+  const geocodeSucceeded = Boolean(address?.name || address?.street || address?.city || address?.district);
+
+  logAutoCrumb('Reverse geocode result', {
+    addressCount: addresses.length,
+    geocodeSucceeded,
+    geocodeError: geocodeError ?? null,
+    placeName,
+    city,
+    rawAddress: address
+      ? {
+          name: address.name ?? null,
+          street: address.street ?? null,
+          district: address.district ?? null,
+          city: address.city ?? null,
+          subregion: address.subregion ?? null,
+          region: address.region ?? null,
+          postalCode: address.postalCode ?? null,
+          country: address.country ?? null,
+        }
+      : null,
+  });
+
+  const photoIds = await matchingPhotos(session, endTime);
   const crumbId = await api.crumbs.create(actor, {
     placeName,
     city,
@@ -187,7 +229,27 @@ async function createPrivateCrumb(userId: string, session: AutoCrumbSession, end
     latitude: session.latitude,
     longitude: session.longitude,
   });
-  logAutoCrumb('Private crumb created', { crumbId, photoCount: photoIds.length });
+  logAutoCrumb('Private crumb created', {
+    crumbId,
+    placeName,
+    city,
+    photoCount: photoIds.length,
+    geocodeSucceeded,
+  });
+
+  try {
+    const preferences = await api.preferences.get(actor, userId);
+    if (preferences?.notifications === false) {
+      logAutoCrumb('Skipping notification: account notifications preference is off');
+    } else {
+      await notifyAutoCrumbCreated({ crumbId, placeName, city });
+    }
+  } catch (error) {
+    console.warn('[AutoCrumb] Could not decide whether to notify.', error);
+    await notifyAutoCrumbCreated({ crumbId, placeName, city });
+  }
+
+  return crumbId;
 }
 
 async function readSession(): Promise<AutoCrumbSession | null> {
@@ -208,7 +270,10 @@ async function saveSession(session: AutoCrumbSession | null) {
   await sessionFile.write(JSON.stringify(session));
 }
 
-const processAutoCrumbLocations = async ({ data, error }: TaskManager.TaskManagerTaskBody<{ locations: Location.LocationObject[] }>) => {
+const processAutoCrumbLocations = async ({
+  data,
+  error,
+}: TaskManager.TaskManagerTaskBody<{ locations: Location.LocationObject[] }>) => {
   if (error) {
     console.warn('[AutoCrumb] Location task error', error);
     return;
@@ -218,7 +283,26 @@ const processAutoCrumbLocations = async ({ data, error }: TaskManager.TaskManage
     await requestDiagnosticLocationRetry('empty location batch');
     return;
   }
-  logAutoCrumb('Received location batch', { count: data.locations.length, platform: Platform.OS });
+
+  const sortedLocations = [...data.locations].sort(
+    (a, b) => locationTimestamp(a) - locationTimestamp(b),
+  );
+  const firstTimestamp = locationTimestamp(sortedLocations[0]);
+  const lastTimestamp = locationTimestamp(sortedLocations[sortedLocations.length - 1]);
+  let hopMetersTotal = 0;
+  for (let index = 1; index < sortedLocations.length; index += 1) {
+    hopMetersTotal += distanceMeters(sortedLocations[index - 1].coords, sortedLocations[index].coords);
+  }
+
+  logAutoCrumb('Received location batch', {
+    count: sortedLocations.length,
+    platform: Platform.OS,
+    firstTimestamp: new Date(firstTimestamp).toISOString(),
+    lastTimestamp: new Date(lastTimestamp).toISOString(),
+    spanMinutes: Math.round((lastTimestamp - firstTimestamp) / 60_000),
+    totalPathMeters: Math.round(hopMetersTotal),
+  });
+
   const userId = getCurrentUserId();
   if (!userId) {
     logAutoCrumb('Skipping batch: no signed-in user');
@@ -234,11 +318,54 @@ const processAutoCrumbLocations = async ({ data, error }: TaskManager.TaskManage
   const dwellMs = dwellMinutes * 60_000;
   const zones = config.zones;
   let session = await readSession();
+  let crumbsCreatedThisBatch = 0;
+  let skippedCreatesThisBatch = 0;
 
-  for (const update of data.locations) {
+  logAutoCrumb('Batch config', {
+    stayMinutes: dwellMinutes,
+    excludedZoneCount: zones.length,
+    existingSession: session
+      ? {
+          startedAt: new Date(session.startedAt).toISOString(),
+          latitude: session.latitude,
+          longitude: session.longitude,
+          created: session.created,
+        }
+      : null,
+  });
+
+  const maybeCreateCrumb = async (activeSession: AutoCrumbSession, endTime: Date, reason: string) => {
+    if (crumbsCreatedThisBatch >= MAX_CRUMBS_PER_BATCH) {
+      skippedCreatesThisBatch += 1;
+      logAutoCrumb('Skipping crumb create: batch already created its max', {
+        reason,
+        maxCrumbsPerBatch: MAX_CRUMBS_PER_BATCH,
+        crumbsCreatedThisBatch,
+        skippedCreatesThisBatch,
+        stayedMinutes: Math.round((endTime.getTime() - activeSession.startedAt) / 60_000),
+      });
+      return false;
+    }
+    if (activeSession.created) {
+      skippedCreatesThisBatch += 1;
+      logAutoCrumb('Skipping crumb create: this stay session already created a crumb', {
+        reason,
+        startedAt: new Date(activeSession.startedAt).toISOString(),
+      });
+      return false;
+    }
+
+    await createPrivateCrumb(userId, activeSession, endTime);
+    crumbsCreatedThisBatch += 1;
+    return true;
+  };
+
+  for (let index = 0; index < sortedLocations.length; index += 1) {
+    const update = sortedLocations[index];
     const position = update.coords;
-    const timestamp = update.timestamp || Date.now();
+    const timestamp = locationTimestamp(update);
     logAutoCrumb('Checking location ping', {
+      index,
       timestamp: new Date(timestamp).toISOString(),
       latitude: position.latitude,
       longitude: position.longitude,
@@ -262,7 +389,7 @@ const processAutoCrumbLocations = async ({ data, error }: TaskManager.TaskManage
       // Treat entering an excluded zone as leaving the current stay. Finalize
       // it before discarding the session so photo matching covers the full stay.
       if (session && timestamp - session.startedAt >= dwellMs) {
-        await createPrivateCrumb(userId, session, new Date(timestamp));
+        await maybeCreateCrumb(session, new Date(timestamp), 'excluded-zone entry');
       } else if (session) {
         logAutoCrumb('Discarding stay on excluded-zone entry: stay was below threshold', {
           stayedMinutes: Math.round((timestamp - session.startedAt) / 60_000),
@@ -275,15 +402,16 @@ const processAutoCrumbLocations = async ({ data, error }: TaskManager.TaskManage
     }
 
     const distanceFromSession = session ? distanceMeters(position, session) : null;
-    if (session && distanceFromSession! > 120) {
+    if (session && distanceFromSession! > DEPARTURE_DISTANCE_METERS) {
       const stayedMs = timestamp - session.startedAt;
       logAutoCrumb('Departure detected', {
         distanceFromStayMeters: Math.round(distanceFromSession!),
+        departureThresholdMeters: DEPARTURE_DISTANCE_METERS,
         stayedMinutes: Math.round(stayedMs / 60_000),
         requiredMinutes: dwellMinutes,
       });
       if (stayedMs >= dwellMs) {
-        await createPrivateCrumb(userId, session, new Date(timestamp));
+        await maybeCreateCrumb(session, new Date(timestamp), 'departure');
       } else {
         logAutoCrumb('No crumb created: stay was below threshold');
       }
@@ -291,7 +419,12 @@ const processAutoCrumbLocations = async ({ data, error }: TaskManager.TaskManage
     }
 
     if (!session) {
-      session = { startedAt: timestamp, latitude: position.latitude, longitude: position.longitude, created: false };
+      session = {
+        startedAt: timestamp,
+        latitude: position.latitude,
+        longitude: position.longitude,
+        created: false,
+      };
       await saveSession(session);
       logAutoCrumb('Started stay session', {
         timestamp: new Date(timestamp).toISOString(),
@@ -308,6 +441,13 @@ const processAutoCrumbLocations = async ({ data, error }: TaskManager.TaskManage
       distanceFromStayMeters: Math.round(distanceFromSession ?? 0),
     });
   }
+
+  logAutoCrumb('Batch finished', {
+    crumbsCreatedThisBatch,
+    skippedCreatesThisBatch,
+    maxCrumbsPerBatch: MAX_CRUMBS_PER_BATCH,
+    sessionOpen: Boolean(session),
+  });
 };
 
 if (Platform.OS !== 'web') TaskManager.defineTask(AUTO_CRUMB_TASK, processAutoCrumbLocations);

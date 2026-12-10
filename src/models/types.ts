@@ -98,6 +98,8 @@ export type Highlight = {
   friendName?: string;
   tag: string;
   date: string;
+  /** Calendar day of the crumb as YYYY-MM-DD for journal deep links. */
+  day?: string;
   photo: Photo;
 };
 

@@ -1,26 +1,106 @@
-import { Image } from 'expo-image';
+import { Image, type ImageSource } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TourAnchor } from '@/views/components/TourOverlay';
-import { HeroTitle, Photo, Screen, SectionHeading } from '@/views/components/ui';
-import { emptyPhoto } from '@/models/photos';
-import { useHighlights } from '@/viewModels/friends';
-import { useWeeklyCrumbs } from '@/viewModels/crumbs';
-import { colors, fonts, radii } from '@/views/theme';
+import { WeeklyCollage, WEEKLY_COLLAGE_MAX_PHOTOS } from '@/views/components/WeeklyCollage';
+import { Caption, HeroTitle, Photo, Screen, SectionHeading } from '@/views/components/ui';
+import { useFriends, useHighlights } from '@/viewModels/friends';
+import { useDayLog, useWeeklyCrumbs } from '@/viewModels/crumbs';
+import type { Stop } from '@/models/types';
+import { colors, fonts } from '@/views/theme';
 
-const wrappedPositions = [
-  { top: 0, left: 0, zIndex: 1 },
-  { top: 0, left: 168, zIndex: 1 },
-  { top: 150, left: 0 },
-  { top: 150, left: 168 },
-];
+function SpinningOrnament({
+  source,
+  width,
+  height,
+  durationMs,
+  reverse = false,
+}: {
+  source: ImageSource;
+  width: number;
+  height: number;
+  durationMs: number;
+  reverse?: boolean;
+}) {
+  const [spin] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: durationMs,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [durationMs, spin]);
+
+  const rotate = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: reverse ? ['0deg', '-360deg'] : ['0deg', '360deg'],
+  });
+
+  return (
+    <Animated.View style={{ width, height, transform: [{ rotate }] }}>
+      <Image source={source} style={{ width, height }} contentFit="contain" />
+    </Animated.View>
+  );
+}
+
+function TodayCrumbsSection({
+  stops,
+  loading,
+  headingStyle,
+}: {
+  stops: Stop[];
+  loading: boolean;
+  headingStyle?: object;
+}) {
+  return (
+    <>
+      <SectionHeading label="today’s crumbs" gap={9} labelInset={5} style={headingStyle} />
+      {loading ? (
+        <Caption>Loading today’s crumbs…</Caption>
+      ) : stops.length === 0 ? (
+        <Caption>No crumbs yet today. Leave one to pin this day.</Caption>
+      ) : (
+        <View style={styles.highlights}>
+          {stops.map((stop) => (
+            <Pressable
+              key={stop.id}
+              style={styles.highlight}
+              onPress={() => router.push(`/crumb/${stop.id}` as Href)}
+              accessibilityRole="button"
+            >
+              <View style={styles.highlightHeading}>
+                <Text numberOfLines={1} style={styles.highlightPlace}>{stop.name}</Text>
+                <Text style={styles.highlightDate}>{stop.time}</Text>
+              </View>
+              <Text style={styles.highlightByline}>{stop.city}</Text>
+              {stop.photo?.source ? <Photo photo={stop.photo} style={styles.highlightPhoto} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </>
+  );
+}
 
 export default function HomeView() {
-  const { data: weeklyCrumbs = [] } = useWeeklyCrumbs();
-  const { data: highlights = [] } = useHighlights();
-  const weeklyPhotos = weeklyCrumbs.flatMap((crumb) => crumb.photo ? [crumb.photo] : []);
-  const weeklyWrapped = wrappedPositions.map((_, index) => weeklyPhotos[index] ?? emptyPhoto);
+  const today = new Date();
+  const { data: weeklyCrumbs, loading: weeklyLoading } = useWeeklyCrumbs();
+  const { data: friends, loading: friendsLoading } = useFriends();
+  const { data: highlights, loading: highlightsLoading } = useHighlights();
+  const { data: dayLog, loading: dayLoading } = useDayLog(today);
+  const weeklyPhotos = (weeklyCrumbs ?? [])
+    .flatMap((crumb) => (crumb.photo?.source ? [crumb.photo] : []))
+    .slice(0, WEEKLY_COLLAGE_MAX_PHOTOS);
+  const todayStops = dayLog?.stops ?? [];
+  const hasFriends = (friends ?? []).length > 0;
 
   return (
     <Screen contentWidth={336}>
@@ -29,13 +109,34 @@ export default function HomeView() {
       <SectionHeading label="yours" fontSize={20} gap={7} labelInset={5} style={styles.sectionRow} />
 
       <TourAnchor id="home-note">
-        <Pressable style={styles.noteButton} onPress={() => router.push('/log-day')} accessibilityRole="button">
-          <Image source={require('@assets/icons/bread.png')} style={styles.noteIcon} />
-          <Text style={styles.noteText}>note today’s crumb!</Text>
+        <Pressable
+          style={styles.noteButton}
+          onPress={() => router.push('/log-day')}
+          accessibilityRole="button"
+          accessibilityLabel="leave today's crumb"
+        >
+          <SpinningOrnament
+            source={require('@assets/shapes/crumb-triangle.svg')}
+            width={14}
+            height={12}
+            durationMs={14000}
+          />
+          <Text style={styles.noteText}>leave today’s crumb!</Text>
+          <SpinningOrnament
+            source={require('@assets/shapes/crumb-star.svg')}
+            width={20}
+            height={18}
+            durationMs={16000}
+            reverse
+          />
         </Pressable>
       </TourAnchor>
 
-      {weeklyPhotos.length === 0 ? (
+      {weeklyLoading ? (
+        <View style={styles.wrappedLoading}>
+          <Caption>Loading your week…</Caption>
+        </View>
+      ) : weeklyPhotos.length === 0 ? (
         <View style={styles.emptyTrail}>
           <Image source={require('@assets/shapes/crumb-ornaments-page.svg')} style={styles.emptyOrnaments} />
           <Text style={styles.emptyTitle}>No crumbs yet</Text>
@@ -48,33 +149,45 @@ export default function HomeView() {
           accessibilityRole="button"
           accessibilityLabel="your weekly wrapped"
         >
-          {weeklyWrapped.map((photo, index) => (
-            <Photo key={index} photo={photo} style={[styles.wrappedTile, wrappedPositions[index]]} />
-          ))}
-          <Image source={require('@assets/shapes/wrapped-overlay.svg')} style={styles.wrappedOverlay} />
+          <WeeklyCollage photos={weeklyPhotos} />
+          <View pointerEvents="none" style={styles.wrappedOverlay} />
           <Text style={styles.wrappedText}>your weekly wrapped.</Text>
         </Pressable>
       )}
 
-      <SectionHeading label="recent shared crumbs" gap={9} labelInset={5} style={styles.highlightsHeading} />
-
-      <View style={styles.highlights}>
-        {highlights.map((highlight) => (
-          <Pressable
-            key={highlight.id}
-            style={styles.highlight}
-            onPress={() => router.push(`/crumb/${highlight.id}?friend=${highlight.friendId}` as Href)}
-            accessibilityRole="button"
-          >
-            <View style={styles.highlightHeading}>
-              <Text numberOfLines={1} style={styles.highlightPlace}>{highlight.tag}</Text>
-              <Text style={styles.highlightDate}>{highlight.date}</Text>
-            </View>
-            <Text style={styles.highlightByline}>{highlight.friendName ?? 'A friend'}</Text>
-            <Photo photo={highlight.photo} style={styles.highlightPhoto} />
-          </Pressable>
-        ))}
-      </View>
+      {friendsLoading ? (
+        <Caption style={styles.sectionLoading}>Loading…</Caption>
+      ) : hasFriends ? (
+        <>
+          <SectionHeading label="recent shared crumbs" gap={9} labelInset={5} style={styles.highlightsHeading} />
+          <View style={styles.highlights}>
+            {highlightsLoading ? (
+              <Caption>Loading shared crumbs…</Caption>
+            ) : (highlights ?? []).length === 0 ? (
+              <Caption>No shared crumbs from friends yet.</Caption>
+            ) : (
+              (highlights ?? []).map((highlight) => (
+                <Pressable
+                  key={highlight.id}
+                  style={styles.highlight}
+                  onPress={() => router.push(`/crumb/${highlight.id}?friend=${highlight.friendId}` as Href)}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.highlightHeading}>
+                    <Text numberOfLines={1} style={styles.highlightPlace}>{highlight.tag}</Text>
+                    <Text style={styles.highlightDate}>{highlight.date}</Text>
+                  </View>
+                  <Text style={styles.highlightByline}>{highlight.friendName ?? 'A friend'}</Text>
+                  <Photo photo={highlight.photo} style={styles.highlightPhoto} />
+                </Pressable>
+              ))
+            )}
+          </View>
+          <TodayCrumbsSection stops={todayStops} loading={dayLoading} headingStyle={styles.highlightsHeading} />
+        </>
+      ) : (
+        <TodayCrumbsSection stops={todayStops} loading={dayLoading} headingStyle={styles.highlightsHeading} />
+      )}
     </Screen>
   );
 }
@@ -85,22 +198,22 @@ const styles = StyleSheet.create({
   },
   noteButton: {
     marginTop: 4,
-    height: 81,
-    borderRadius: radii.button,
-    backgroundColor: colors.toast,
+    minHeight: 56,
+    borderRadius: 999,
+    borderWidth: 2.5,
+    borderColor: colors.crumb,
+    backgroundColor: 'transparent',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 21,
-    gap: 16,
-  },
-  noteIcon: {
-    width: 32,
-    height: 32,
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    gap: 14,
   },
   noteText: {
     fontFamily: fonts.body,
-    fontSize: 24,
-    color: colors.white,
+    fontSize: 22,
+    color: colors.crumb,
   },
   emptyTrail: {
     marginTop: 19,
@@ -112,21 +225,31 @@ const styles = StyleSheet.create({
   emptyOrnaments: { width: 57, height: 17 },
   emptyTitle: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: colors.ink },
   emptyBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.ink },
+  wrappedLoading: {
+    marginTop: 19,
+    height: 304,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cream,
+  },
+  sectionLoading: {
+    marginTop: 27,
+  },
   wrapped: {
     marginTop: 19,
     height: 304,
-  },
-  wrappedTile: {
-    position: 'absolute',
-    width: 168,
-    height: 154,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: colors.paper,
   },
   wrappedOverlay: {
     position: 'absolute',
-    top: 0,
     left: 0,
-    width: 336,
-    height: 304,
+    right: 0,
+    bottom: 0,
+    height: '50%',
+    backgroundColor: 'rgba(0, 0, 0, 0.47)',
   },
   wrappedText: {
     position: 'absolute',

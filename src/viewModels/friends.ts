@@ -39,6 +39,7 @@ export function useHighlights() {
         friendName: friends.find((friend) => friend.id === highlight.friendId)?.name ?? highlight.friendId,
         tag: highlight.tag,
         date: highlight.date,
+        day: highlight.day,
         photo: await resolvePhoto(highlight.photo?.storagePath),
       })),
     );

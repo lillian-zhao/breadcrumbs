@@ -4,12 +4,10 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { useConnections, useUnfriendConfirmation } from '@/viewModels/ConnectionsContext';
 import {
-  Button,
-  Divider,
+  PageHeader,
   PersonRow,
   Screen,
   SearchField,
-  TitleRow,
 } from '@/views/components/ui';
 import { friendsOfFriends, getPerson, mutualLabel } from '@/models/mockData';
 import { useFriends } from '@/viewModels/friends';
@@ -88,8 +86,12 @@ export default function FriendsView() {
   );
 
   return (
-    <Screen topOffset={22} paddingHorizontal={24}>
-      <TitleRow title="People" fontSize={60} lineHeight={69} ornaments="friends" />
+    <Screen edge="safeArea" topOffset={24} paddingHorizontal={24}>
+      <PageHeader
+        back={{ label: 'Profile' }}
+        title={{ title: 'People', fontSize: 60, lineHeight: 69, ornaments: 'friends' }}
+        subtitle="Search, requests, and your friend list"
+      />
 
       <View style={styles.feed}>
         <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
@@ -207,17 +209,6 @@ export default function FriendsView() {
                 ))}
             </CollapsibleSection>
 
-            <Divider />
-
-            <Button
-              label="Check out where your friends bookmarked"
-              size="lg"
-              trailingIcon={require('@assets/icons/arrow-cta.svg')}
-              trailingIconSize={{ width: 13.332, height: 12.327 }}
-              onPress={() => router.push('/recommend' as Href)}
-              style={styles.recommendations}
-            />
-
             {suggestedFriends.length > 0 && (
               <CollapsibleSection label="friends of friends" count={suggestedFriends.length} expanded={isExpanded('suggested')} onToggle={() => toggleSection('suggested')}>
                 {suggestedFriends.map((suggestion) => {
@@ -255,12 +246,6 @@ const styles = StyleSheet.create({
   feed: {
     paddingTop: 24,
     gap: 28,
-  },
-  recommendations: {
-    width: 352,
-  },
-  suggestions: {
-    gap: 16,
   },
   section: { gap: 16 },
   sectionHeader: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
