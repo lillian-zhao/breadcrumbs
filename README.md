@@ -33,22 +33,27 @@ node -v
 npm install
 npx expo install --fix   # align package versions with SDK 58
 cp .env.example .env     # then set EXPO_PUBLIC_FIREBASE_API_KEY in .env
-npx expo start
 ~~~
 
-The app uses expo-maps (a native module), so it can NOT run in Expo Go. See
-"Running with maps (development build)" below for the full machine setup.
+Then build and install the development app below before starting Expo. Use
+`npx expo start --dev-client` to open the project in that build, not Expo Go.
+
+The full app cannot run in Expo Go. It uses `expo-maps`, which needs a native
+development build, and automatic crumbs use background location, which Expo Go
+does not support. See "Build and test on a phone" below. ([Expo Maps](https://docs.expo.dev/versions/v58.0.0/sdk/maps/), [Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/))
 
 A note on warnings: npm may print an "install-scripts ... not covered by
 allowScripts" warning for @firebase/util and protobufjs. Both postinstall scripts
 are optional for this app (the Firebase config is loaded from env rather than baked
 at install time), so the warning is safe to ignore.
 
-## Running with maps (development build)
+## Build and test on a phone
 
-The app renders maps with expo-maps (Apple Maps on iOS, Google Maps on Android).
-Because maps are a native module, the app can NOT run in Expo Go - you need a
-native development build plus the right toolchain and API keys.
+The app renders maps with `expo-maps` (Apple Maps on iOS, Google Maps on Android)
+and creates automatic crumbs with background location. Both require a native
+development build for this app; Expo Go is not enough. Foreground location is
+available in Expo Go, but background location is not. See the [Expo development
+build guide](https://docs.expo.dev/develop/development-builds/introduction/).
 
 ### 1. Environment variables
 
@@ -65,20 +70,30 @@ settings -> Your apps -> Web app. The Google keys come from Google Cloud Console
 -> APIs & Services -> Credentials (enable "Places API (New)" and "Maps SDK for
 Android").
 
-### 2. iOS (Apple Maps)
+### 2. Build and install the development app
 
-Requires Xcode 26.x (Swift 6.2) on macOS Sequoia 15.6 or later.
+Use a physical phone to test background location. The first command builds and
+installs the native app; after that, JavaScript changes can be loaded from the
+development server without rebuilding.
+
+#### iPhone
+
+Requires a Mac with Xcode 26.x (Swift 6.2), macOS Sequoia 15.6 or later, and a
+connected, unlocked iPhone. Trust the Mac on the phone if prompted, and configure
+signing in Xcode if asked.
 
 ~~~bash
 brew install cocoapods        # only if pod is missing
-npx expo run:ios
+npx expo run:ios --device      # choose the connected iPhone when prompted
 ~~~
 
 expo-maps needs iOS 18.0+.
 
-### 3. Android (Google Maps)
+#### Android phone
 
-Requires JDK 17+ and the Android SDK (the NDK is auto-installed on first build).
+Requires JDK 17+, the Android SDK, and USB debugging enabled on the phone. Connect
+the unlocked phone by USB and accept its debugging prompt (the NDK is auto-installed
+on first build).
 
 ~~~bash
 # JDK 17 (Homebrew)
@@ -90,11 +105,42 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 # tell Gradle where the Android SDK lives
 echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 
-# start an emulator first, then:
-npx expo run:android
+npx expo run:android --device # choose the connected phone when prompted
 ~~~
 
 The first build is slow (it compiles every native module); later builds are fast.
+
+### 3. Connect the installed app to the development server
+
+Start Metro in development-client mode:
+
+~~~bash
+npx expo start --dev-client
+~~~
+
+Keep the phone and computer on the same Wi-Fi network. Scan the terminal's QR
+code with the phone camera (iPhone) or a QR scanner (Android); open it in the
+installed Breadcrumbs development app. If the phone cannot reach the computer
+over Wi-Fi, start with `npx expo start --dev-client --tunnel` instead.
+
+### 4. Test automatic crumbs
+
+1. Open Breadcrumbs on the phone, sign in, and allow precise location access. When
+   prompted, grant background access (**Always** on iOS, **Allow all the time** on
+   Android). Keep Location Services enabled.
+2. Open **Settings → automatic private crumbs**, turn on **create crumbs from long
+   stays**, and select **5 min** for **time at a place**. Avoid any excluded zones.
+3. Leave the phone with the app in the background at one place for at least five
+   minutes. Then move more than 120 meters away. The app creates the private crumb
+   after it detects that departure, not while you are still at the location.
+4. Wait for the next background location update, then check your crumbs for the
+   new private entry. Updates can be delayed by the phone's operating system, so
+   allow extra time beyond the five-minute stay threshold. Do not force-quit the
+   app during the test.
+
+The app ignores location fixes with accuracy worse than 65 meters. To test automatic
+photo matching too, grant photo-library access and take a photo during the stay; a
+matching photo must be within 250 meters of the recorded location.
 
 ### If the map won't draw tiles (blank/gray map)
 
