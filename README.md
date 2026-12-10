@@ -82,6 +82,8 @@ Requires a Mac with Xcode 26.x (Swift 6.2), macOS Sequoia 15.6 or later, and a
 connected, unlocked iPhone. Trust the Mac on the phone if prompted, and configure
 signing in Xcode if asked.
 
+Before building, follow Apple's guide to [enable Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) and [connect a device to Xcode](https://help.apple.com/xcode/mac/current/en.lproj/dev96a12fb84.html).
+
 ~~~bash
 brew install cocoapods        # only if pod is missing
 npx expo run:ios --device      # choose the connected iPhone when prompted
